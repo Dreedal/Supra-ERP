@@ -4,7 +4,7 @@ import { action, dialog, field, group, input, select } from "./controls.js";
 import type { LayoutStore, Revision } from "./store.js";
 import type { Row } from "./layout.js";
 
-interface Installed {
+export interface Installed {
   report: string;
   model: string;
   name: string;
@@ -39,11 +39,14 @@ interface Patch {
 }
 const target = "ir.actions.report";
 
+export async function installedReports(env: ClientActionEnvironment, store: LayoutStore): Promise<Installed[]> {
+  return (await env.rpc.call("report.design", "erp_installed_reports", {
+    context: { allowed_company_ids: [store.company] },
+  })) as Installed[];
+}
+
 export async function installed(env: ClientActionEnvironment, store: LayoutStore): Promise<void> {
-  const context = { allowed_company_ids: [store.company] };
-  const call = (method: string, args: Record<string, unknown> = {}) =>
-    env.rpc.call("report.design", method, { ...args, context });
-  const catalogue = (await call("erp_installed_reports")) as Installed[];
+  const catalogue = await installedReports(env, store);
   const picker = dialog(
     "Edit existing report",
     "Select a report from the Print menu. Changes apply to documents of this company.",
@@ -62,10 +65,8 @@ export async function installed(env: ClientActionEnvironment, store: LayoutStore
         entry.name,
         () =>
           env.run(async () => {
-            const template = (await call("erp_template_parts", { report: entry.report })) as Template;
-            if (!picker.open) return;
-            await edit(template, entry.report);
-            picker.close();
+            await openInstalled(env, store, entry.report, () => picker.open);
+            if (picker.open) picker.close();
           }),
         "file-text",
       );
@@ -77,6 +78,19 @@ export async function installed(env: ClientActionEnvironment, store: LayoutStore
   picker.append(search, list);
   search.dispatchEvent(new Event("input"));
   search.focus();
+}
+
+export async function openInstalled(
+  env: ClientActionEnvironment,
+  store: LayoutStore,
+  reference: string,
+  active: () => boolean,
+): Promise<void> {
+  const context = { allowed_company_ids: [store.company] };
+  const call = (method: string, args: Record<string, unknown> = {}) =>
+    env.rpc.call("report.design", method, { ...args, context });
+  const template = (await call("erp_template_parts", { report: reference })) as Template;
+  if (active()) await edit(template, reference);
 
   async function edit(t: Template, report: string) {
     const history = async () =>
@@ -102,6 +116,7 @@ export async function installed(env: ClientActionEnvironment, store: LayoutStore
       return JSON.parse(rows[0].layout) as Patch;
     };
     let patch = await read(versions[0]);
+    if (!active()) return;
     let saved = JSON.stringify(patch);
     const d = dialog(t.name, "Installed report · " + report + " · " + t.model);
     d.classList.add("rd-native");

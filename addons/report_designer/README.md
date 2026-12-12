@@ -20,9 +20,17 @@ records and fields being printed still requires the user's own permissions. Layo
 within the company, so put confidential values in protected ERP fields and keep them out of
 static text, graphics and layout names.
 
+## Find a report
+
+Report Designer opens on **Reports** for the current company. Search by name, model or report ID.
+**Installed** shows reports available on the Print menu. **Custom layouts** and **POS receipts**
+show the latest revision of each saved layout, including drafts. Select a row to edit it, or
+choose **New layout** or **Import JSON**. From the canvas, select **Reports** to return to the
+same filters. Save a draft first to keep your edits.
+
 ## Edit a report already on the Print menu
 
-1. Choose **Edit existing**. Search the installed report names or enter a model such as
+1. Filter by **Installed** or choose **Edit existing** from the canvas. Enter a model such as
    `stock.picking`. Select **Delivery Slip**. The list follows the user's report bindings.
 2. Select a title, label, column heading or field. Edit the printed wording or adjust the size,
    weight and colour where the template supports it. For example, change **Source Document** to
@@ -86,7 +94,7 @@ existing formats. See [tablet printing](../point_of_sale/README.md#set-up-therma
 - **History** opens a saved revision. Save or publish it as a new revision to restore it.
   **Withdraw** removes a publication from new print sessions. Previous revisions remain in the
   library. Concurrent saves to the same revision are rejected. Reopen the latest version before retrying.
-- Use **Layouts → Save a copy** for an independent report. Thermal layouts have one series per
+- Use **History → Save a copy** for an independent report. Thermal layouts have one series per
   company and width. Export and import the layout as JSON to move a design between databases.
   The file contains static content and embedded images. Preview record values stay out of it.
 - A free-position layout holds 1–150 blocks and up to 512,000 bytes. Each browser print accepts up to 100 selected

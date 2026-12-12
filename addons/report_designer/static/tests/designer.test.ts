@@ -138,15 +138,96 @@ test("a concurrent conflict leaves the original revision and draft intact", asyn
   expect(doc.revision).toBe(6);
   expect(call.mock.calls[1]![2].vals_list[0].layout).not.toContain("PT Contoh");
 });
-test("the editor marks edits dirty, undoes and redoes an insertion, and cleans up", async () => {
+async function browse(restored?: unknown) {
   const host = document.createElement("main");
   document.body.append(host);
+  const roll = { ...rev, id: 4, name: "Counter receipt", target: "pos.receipt", series: "58" };
+  const call = vi.fn(async (_model: string, method: string, params: Record<string, unknown>) => {
+    switch (method) {
+      case "erp_installed_reports":
+        return [{ name: "Delivery slip", report: "stock.slip", model: "stock.picking" }];
+      case "search_read":
+        return [roll, draft, rev];
+      case "read": {
+        const receipt = (params["ids"] as number[])[0] === roll.id;
+        const doc = receipt ? starter("pos.receipt", "58") : starter();
+        return [{ ...(receipt ? roll : draft), company_id: 1, layout: JSON.stringify(doc.layout) }];
+      }
+      case "fields_get":
+        return {};
+      default:
+        throw new Error(method);
+    }
+  });
+  let work: Promise<void> | undefined;
   const editor = await new Studio({
     host,
     currentCompanyId: 1,
+    companies: [{ id: 1, name: "Contoh" }],
+    restored,
     notice: vi.fn(),
-    rpc: { call: vi.fn(async (_m: string, method: string) => (method === "fields_get" ? {} : [])) },
+    rpc: { call },
+    run: (fn: () => Promise<void>) => {
+      work = fn();
+    },
   } as unknown as ClientActionEnvironment).mount();
+  return {
+    editor,
+    host,
+    call,
+    open: async () => {
+      host.querySelector<HTMLButtonElement>(".rd-report")!.click();
+      await work;
+    },
+  };
+}
+
+test("Reports opens on metadata only, filters the latest layouts and keeps the search on return", async () => {
+  const { editor, host, call, open } = await browse();
+  expect(call.mock.calls.map((c) => c[1])).toEqual(["search_read", "erp_installed_reports"]);
+  for (const [, , params] of call.mock.calls) expect(params["context"]).toEqual({ allowed_company_ids: [1] });
+  expect(host.querySelector(".rd-sheet")).toBeNull();
+  expect(editor.edits.dirty()).toBe(false);
+  expect(host.querySelectorAll(".rd-report")).toHaveLength(3);
+  expect(host.querySelector(".rd-catalogue")!.textContent).toContain("Draft · v3");
+  const filter = (name: string) => host.querySelector<HTMLButtonElement>(`[aria-label="${name}"]`)!.click();
+  filter("POS receipts");
+  expect(host.querySelectorAll(".rd-report")).toHaveLength(1);
+  expect(host.querySelector(".rd-report")!.textContent).toContain("58 mm");
+  await open();
+  expect(editor.captureState()).toMatchObject({ revisionId: 4 });
+  filter("Reports");
+  expect(host.querySelector('[aria-label="POS receipts"]')!.getAttribute("aria-pressed")).toBe("true");
+  filter("All");
+  const search = host.querySelector<HTMLInputElement>('input[type="search"]')!;
+  search.value = "stock.slip";
+  search.dispatchEvent(new Event("input"));
+  expect(host.querySelector(".rd-report")!.textContent).toContain("Delivery slip");
+  filter("Custom layouts");
+  expect(host.querySelector(".rd-report")).toBeNull();
+  filter("Clear filters");
+  expect(host.querySelectorAll(".rd-report")).toHaveLength(3);
+  editor.dispose();
+});
+
+test("browser navigation restores only an explicitly selected current revision and its filters", async () => {
+  const filter = { kind: "Custom layouts", query: "quotation" };
+  const { editor, host } = await browse({ revisionId: draft.id, filter });
+  expect(host.querySelector(".rd-sheet")).not.toBeNull();
+  host.querySelector<HTMLButtonElement>('[aria-label="Reports"]')!.click();
+  expect(host.querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe(filter.query);
+  expect(host.querySelectorAll(".rd-report")).toHaveLength(1);
+  editor.dispose();
+  const stale = await browse({ revisionId: rev.id, filter });
+  expect(stale.host.querySelector(".rd-sheet")).toBeNull();
+  expect(stale.host.querySelector(".rd-report")!.textContent).toContain("Draft · v3");
+  stale.editor.dispose();
+});
+test("the editor marks edits dirty, undoes and redoes an insertion, and cleans up", async () => {
+  const { editor, host, open } = await browse();
+  host.querySelector<HTMLButtonElement>('[aria-label="Custom layouts"]')!.click();
+  await open();
+  expect(editor.captureState()).toMatchObject({ revisionId: draft.id });
   const count = () => host.querySelectorAll(".rd-sheet .rd-block").length;
   const initial = count();
   const click = (name: string) => host.querySelector<HTMLButtonElement>('button[aria-label="' + name + '"]')!.click();
@@ -160,6 +241,10 @@ test("the editor marks edits dirty, undoes and redoes an insertion, and cleans u
   expect(count()).toBe(initial + 1);
   editor.edits.discard();
   expect(count()).toBe(initial);
+  click("Reports");
+  expect(host.querySelector(".rd-sheet")).toBeNull();
+  expect(host.querySelectorAll(".rd-report")).toHaveLength(1);
+  expect(editor.edits.dirty()).toBe(false);
   editor.dispose();
   expect(host.childElementCount).toBe(0);
 });

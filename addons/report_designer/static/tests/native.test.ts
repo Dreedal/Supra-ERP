@@ -1,6 +1,7 @@
 /*! SPDX-License-Identifier: MIT OR Apache-2.0 */
 import { afterEach, expect, test, vi } from "vitest";
 import type { ClientActionEnvironment, RpcClient } from "@erpforall/client";
+import { Studio } from "../src/studio.js";
 import { installed } from "../src/native.js";
 import { LayoutStore } from "../src/store.js";
 
@@ -9,7 +10,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test("the existing report editor saves labels and whole item order without replacing ERP fields", async () => {
+test.each(["Reports", "Edit existing"])("%s edits labels and order without replacing fields", async (from) => {
   for (const name of ["showModal", "close"] as const) {
     Object.defineProperty(HTMLDialogElement.prototype, name, {
       configurable: true,
@@ -49,15 +50,26 @@ test("the existing report editor saves labels and whole item order without repla
   });
   const rpc = { call } as unknown as RpcClient;
   let work: Promise<void> | undefined;
+  const host = document.createElement("main");
+  document.body.append(host);
   const env = {
+    host,
+    currentCompanyId: 8,
+    companies: [{ id: 8, name: "Contoh" }],
     rpc,
     run: (f: () => Promise<void>) => {
       work = f();
     },
   } as unknown as ClientActionEnvironment;
-  await installed(env, new LayoutStore(rpc, 8));
   const click = (selector: string) => document.querySelector<HTMLButtonElement>(selector)!.click();
-  click(".rd-library button");
+  if (from === "Reports") {
+    await new Studio(env).mount();
+    click(".rd-report");
+    expect(document.querySelector(".rd-library")).toBeNull();
+  } else {
+    await installed(env, new LayoutStore(rpc, 8));
+    click(".rd-library button");
+  }
   await work;
   const text = document.querySelector<HTMLInputElement>('.rd-native input[aria-label="Printed text"]')!;
   text.value = "Order reference";

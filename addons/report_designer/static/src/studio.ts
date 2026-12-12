@@ -1,6 +1,7 @@
 /*! SPDX-License-Identifier: MIT OR Apache-2.0 */
 import { el, icon, type ClientActionEnvironment, type ClientActionHandle, type IconName } from "@erpforall/client";
-import { installed } from "./native.js";
+import { catalogue, statusLabel, type Filter } from "./catalogue.js";
+import { installed, installedReports, openInstalled, type Installed } from "./native.js";
 import { Canvas, shift, type Tools } from "./canvas.js";
 import { action, dialog, field, group, input, kindLabel, properties, section, select } from "./controls.js";
 import {
@@ -37,10 +38,13 @@ const palette: [Kind, string, IconName][] = [
 function label(b: Block): string {
   return (b.type === "text" ? b.text : b.field) || kindLabel[b.type];
 }
-const statusLabel = { draft: "Draft", published: "Published", retired: "Retired" };
 const maxSteps = 60;
 export class Studio implements ClientActionHandle {
   private root = el("div", undefined, "rd-studio");
+  private workspace = el("div", undefined, "rd-workspace");
+  private browsing = true;
+  private filter: Filter = { query: "", kind: "All" };
+  private reports: Installed[] = [];
   private top = el("header", undefined, "rd-top");
   private status = el("span", undefined, "rd-status");
   private toolsBar = el("div", undefined, "rd-tools");
@@ -88,15 +92,16 @@ export class Studio implements ClientActionHandle {
     busy: () => this.working,
     dirty: () => this.dirty(),
     save: async () => {
-      await this.persist("draft");
+      if (!this.browsing) await this.persist("draft");
     },
     discard: () => {
+      if (this.browsing) return;
       if (this.original) this.load(JSON.parse(this.original) as Doc, this.historyId);
-      else this.load(starter("res.partner"));
+      else this.showCatalogue();
     },
   };
   captureState(): unknown {
-    return { revisionId: this.historyId };
+    return { revisionId: this.historyId, filter: { ...this.filter } };
   }
   dispose(): void {
     this.disposed = true;
@@ -105,28 +110,71 @@ export class Studio implements ClientActionHandle {
     this.root.remove();
   }
   async mount(): Promise<this> {
-    this.versions = await this.store.list();
-    const saved = (this.env.restored as { revisionId?: number } | null)?.revisionId;
-    const current = latest(this.versions);
-    const last = current.find((r) => r.id === saved) ?? current.find((r) => r.state !== "retired");
-    if (last) this.doc = await this.store.open(last);
-    const workspace = el("div", undefined, "rd-workspace");
-    workspace.append(this.left, this.canvas.viewport, this.right);
-    this.root.append(this.top, this.toolsBar, workspace, this.footer);
+    [this.versions, this.reports] = await Promise.all([this.store.list(), installedReports(this.env, this.store)]);
+    const state = this.env.restored as { revisionId?: number; filter?: Filter } | null;
+    if (state?.filter) this.filter = { ...state.filter };
+    const revision = latest(this.versions).find((r) => r.id === state?.revisionId);
+    const restored = revision && (await this.store.open(revision));
+    if (this.disposed) return this;
+    this.workspace.append(this.left, this.canvas.viewport, this.right);
     this.env.host.replaceChildren(this.root);
     this.root.tabIndex = -1;
-    this.root.addEventListener("keydown", (e) => this.keys(e));
+    this.root.addEventListener("keydown", (e) => {
+      if (!this.browsing) this.keys(e);
+    });
     this.status.setAttribute("role", "status");
-    this.load(this.doc, last?.id);
     if (typeof ResizeObserver !== "undefined") {
       this.observer = new ResizeObserver(() => {
-        if (this.fitting) this.fit();
+        if (!this.browsing && this.fitting) this.fit();
       });
-      this.observer.observe(this.canvas.viewport);
     }
+    if (restored && revision) this.load(restored, revision.id);
+    else this.showCatalogue();
     return this;
   }
+  private showCatalogue(): void {
+    this.browsing = true;
+    this.historyId = 0;
+    this.generation++;
+    this.detailGeneration++;
+    this.observer?.disconnect();
+    this.canvas.dispose();
+    this.root.replaceChildren(
+      catalogue({
+        company: this.env.companies.find((c) => c.id === this.store.company)?.name ?? "Current company",
+        reports: this.reports,
+        revisions: latest(this.versions),
+        filter: this.filter,
+        create: () => this.newDialog(),
+        importFile: () => this.importFile(),
+        open: (entry) => this.env.run(() => this.openReport(entry)),
+      }),
+    );
+  }
+  private async openReport(entry: Installed | Revision): Promise<void> {
+    if (this.working || this.disposed) return;
+    this.working = true;
+    this.root.inert = true;
+    this.root.setAttribute("aria-busy", "true");
+    try {
+      if ("report" in entry) {
+        await openInstalled(this.env, this.store, entry.report, () => !this.disposed && this.browsing);
+      } else {
+        const doc = await this.store.open(entry);
+        if (!this.disposed && this.browsing) this.load(doc, entry.id);
+      }
+    } finally {
+      this.working = false;
+      this.root.inert = false;
+      this.root.removeAttribute("aria-busy");
+    }
+  }
   private load(doc: Doc, revision = 0, modified = false): void {
+    if (this.browsing) {
+      this.browsing = false;
+      this.root.replaceChildren(this.top, this.toolsBar, this.workspace, this.footer);
+      this.observer?.observe(this.canvas.viewport);
+    }
     this.doc = doc;
     this.historyId = revision;
     this.original = modified ? "" : JSON.stringify(doc);
@@ -172,7 +220,7 @@ export class Studio implements ClientActionHandle {
     this.env.notice(e instanceof Error ? e.message : String(e));
   }
   private dirty(): boolean {
-    return JSON.stringify(this.doc) !== this.original;
+    return !this.browsing && JSON.stringify(this.doc) !== this.original;
   }
   private async persist(state: Revision["state"]): Promise<void> {
     if (this.working) throw new Error("A revision is being saved.");
@@ -274,7 +322,7 @@ export class Studio implements ClientActionHandle {
     save.title = "Save draft (Ctrl/Cmd + S)";
     this.top.replaceChildren(
       brand,
-      action("Layouts", () => this.library(), "folder-open"),
+      action("Reports", () => this.switchDoc(() => this.showCatalogue()), "arrow-left"),
       name,
       this.status,
       action("Preview", () => this.proof(), "printer"),
@@ -311,7 +359,7 @@ export class Studio implements ClientActionHandle {
         true,
       );
     const file = action("Export layout", () => this.exportFile(), "download", "", true);
-    const history = action("History", () => this.library(true), "clock");
+    const history = action("History", () => this.history(), "clock");
     const align = select(
       "",
       [
@@ -525,7 +573,7 @@ export class Studio implements ClientActionHandle {
         section(
           "Document",
           el("p", this.doc.target),
-          action("Revision history", () => this.library(true), "clock"),
+          action("Revision history", () => this.history(), "clock"),
           action("Import JSON", () => this.importFile(), "folder-open"),
           action("Export JSON", () => this.exportFile(), "download"),
         ),
@@ -809,15 +857,12 @@ export class Studio implements ClientActionHandle {
     e.preventDefault();
   }
 
-  private library(history = false): void {
+  private history(): void {
     this.env.run(async () => {
       this.versions = await this.store.list();
-      const d = dialog(
-        history ? "Revision history" : "Layouts",
-        history ? "Open an earlier revision and save it as the next one." : "Layouts in the current company",
-      );
+      const d = dialog("Revision history", "Open an earlier revision and save it as the next one.");
       const items = el("div", undefined, "rd-library");
-      const versions = history ? this.versions.filter((v) => key(v) === key(this.doc)) : latest(this.versions);
+      const versions = this.versions.filter((v) => key(v) === key(this.doc));
       const q = el("input");
       q.type = "search";
       q.placeholder = "Filter by name or model";
@@ -868,7 +913,7 @@ export class Studio implements ClientActionHandle {
           "folder-open",
         ),
       );
-      if (history && latest(this.versions, true).some((v) => key(v) === key(this.doc))) {
+      if (latest(this.versions, true).some((v) => key(v) === key(this.doc))) {
         actions.append(
           action(
             "Withdraw",
