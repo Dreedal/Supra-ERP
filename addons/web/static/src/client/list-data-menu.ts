@@ -31,6 +31,7 @@ export interface ListDataMenuOptions {
   /** The list offers creating and changing records (its view's `create` and `edit`); Import also needs this. */
   readonly canImport: boolean;
   readonly wrapRows: { active: boolean; change(active: boolean): void };
+  readonly editLayout?: () => void;
   readonly deleteSelected?: () => void;
   /** Current list columns, in display order. */
   readonly visibleFields: () => readonly string[];
@@ -68,6 +69,12 @@ export function listDataMenu(options: ListDataMenuOptions): { node: HTMLElement;
   wrap.setAttribute("role", "menuitemcheckbox");
   wrap.setAttribute("aria-checked", String(options.wrapRows.active));
   menu.append(wrap);
+  const edit = options.editLayout;
+  if (edit) {
+    const entry = actionButton("Edit layout", () => { dropdown.close(true); edit(); }, "dropdown-item edit-layout-btn");
+    entry.setAttribute("role", "menuitem");
+    menu.append(entry);
+  }
   const remove = options.deleteSelected && actionButton("Delete", () => {
     if (!options.selectedIds().length) return;
     dropdown.close(true);

@@ -54,9 +54,19 @@ export class Studio implements ClientActionHandle {
     this.message.setAttribute("role", "status");
     this.root.append(this.content, this.message);
     this.env.host.replaceChildren(this.root);
-    this.catalogue();
-    const restored = this.list.find((r) => r.id === state?.id);
-    if (restored) await this.open(restored);
+    const target = this.env.sourceView;
+    if (target) {
+      const entry = this.list.find(
+        (r) =>
+          r.id === target.id && r.model === target.model && (r.kind === "wizard" ? "form" : r.kind) === target.type,
+      );
+      if (!entry) throw new Error("This view is unavailable for editing in the current company.");
+      await this.open(entry);
+    } else {
+      const restored = this.list.find((r) => r.id === state?.id);
+      if (restored) await this.open(restored);
+      else this.catalogue();
+    }
     return this;
   }
   private async work(fn: () => Promise<void>) {
@@ -341,7 +351,7 @@ export class Studio implements ClientActionHandle {
     const back = action("Installed views", "arrow-left", exit, "", true);
     const doc = row(
       back,
-      caption(viewName(entry), entry.model + " · " + title(entry.kind)),
+      caption(viewName(entry), (entry.name.includes(".") ? entry.name : entry.model) + " · " + title(entry.kind)),
       el(
         "span",
         layout.dirty ? "Edited" : status(entry.state),

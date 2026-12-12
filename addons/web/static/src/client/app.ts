@@ -76,7 +76,7 @@ import { RecordState, specification } from "./record.js";
 import { addressUrl, parseRoute, routeUrl, rpcId, RELATED_PAGE, type Route, isAddressSizeRefusal } from "./route.js";
 import "./services.js";
 import { type ServiceController } from "./services.js";
-import { clientActionRedirects, clientActions, listHeaderExtensions, serviceControllers, type ClientActionHandle, type ListHeaderHandle } from "./registry.js";
+import { clientActionRedirects, clientActions, listHeaderExtensions, serviceControllers, type ClientActionEnvironment, type ClientActionHandle, type ListHeaderHandle } from "./registry.js";
 import { mountControlPanel } from "./control-panel.js";
 import { printLayouts } from "./print-layouts.js";
 import { loadPrintReports, printDropdown, printRecords, type PrintableReport } from "./report-print.js";
@@ -200,6 +200,7 @@ interface Menu {
 
 const MAX_CLIENT_STATE_BYTES = 16384;
 type ClientResult = Extract<ActionResult, { kind: "client" }>;
+type SourceView = ClientActionEnvironment["sourceView"];
 type MountedClient = { key: string; name: string; handle: ClientActionHandle };
 
 /** The `[id, type]` view requests of a window action, in action order. */
@@ -2741,7 +2742,7 @@ export class HumanApp {
     }
   }
 
-  private async navigate(route: Route, initial = false, fromHistory = false, invocation?: { caller: RecordState; generation: number }, options?: { autosave?: boolean; target?: "current" | "main" | "new"; showRefusedPage?: boolean; stack?: boolean }): Promise<void> {
+  private async navigate(route: Route, initial = false, fromHistory = false, invocation?: { caller: RecordState; generation: number }, options?: { autosave?: boolean; target?: "current" | "main" | "new"; showRefusedPage?: boolean; stack?: boolean; sourceView?: SourceView }): Promise<void> {
     if(this.debug)route={...route,debug:"1"};
     // The page's companies stay in the address: a route that names none (a menu, a breadcrumb, addon code) keeps
     // them, so a reload or a copied link opens the same companies. A history entry is restored as it was recorded.
@@ -2833,7 +2834,7 @@ export class HumanApp {
       } else if (persistedClient || !persistedWindow && this.isClientRoute(route)) {
         this.homeMenuOpen = false;
         this.pendingClient = undefined;
-        const mountedClient = await this.mountClientAction(route, staging, generation, stagedDisposers, persistedClient);
+        const mountedClient = await this.mountClientAction(route, staging, generation, stagedDisposers, persistedClient, options?.sourceView);
         panelDispose = mountedClient.panelDispose;
         nextService = mountedClient.service;
         nextDispose = mountedClient.dispose;
@@ -5040,7 +5041,9 @@ export class HumanApp {
     }), error => this.reportError(error), () => this.boundOf(description.model));
     selectionBox.append(selectionCount, print.node, bound.node);
 
+    const editLayout = this.layoutEditor(view, description.model);
     const dataMenu = listDataMenu({
+      ...(editLayout ? { editLayout: () => this.run(editLayout) } : {}),
       rpc: this.rpc, model: description.model, context, dialogs: this.messages.dialogs,
       canImport: canCreate && view.canEdit !== false && !isFalsy(context["edit"]),
       ...(canDelete ? { deleteSelected: removeSelection } : {}),
@@ -5673,6 +5676,18 @@ export class HumanApp {
     return key;
   }
 
+  /** Resolve only the current user's installed editor menu. The standard navigation path
+   * checks unsaved edits and loads the authorized client action before handing off the view. */
+  private layoutEditor(view: View, model: string): (() => Promise<void>) | undefined {
+    const { id, type } = view;
+    if (!id || (type !== "list" && type !== "form") || !clientActions.has("view_editor.studio")) return;
+    const menu = [...this.menus.values()].find(item => item.module === "view_editor" &&
+      item.parentId === null && item.kind === "client" && item.action !== null);
+    if (!menu) return;
+    const route = { action: String(menu.action), menu: String(menu.id) };
+    return () => this.navigate(route, false, false, undefined, { sourceView: { id, type, model } });
+  }
+
   private approvalsMenu(): Menu | undefined {
     return [...this.menus.values()].find(menu =>
       menu.module === "approvals" && menu.parentId === null);
@@ -5702,11 +5717,12 @@ export class HumanApp {
   }
 
   /** Mount the registered screen of a client action into `staging`: an unregistered tag mounts nothing. */
-  private async mountClientAction(route: Route, staging: HTMLElement, generation: number, stagedDisposers: (() => void)[], persisted?: ClientResult): Promise<{ panelDispose: () => void; service: ServiceController; handle: ClientActionHandle; dispose: () => void }> {
+  private async mountClientAction(route: Route, staging: HTMLElement, generation: number, stagedDisposers: (() => void)[], persisted?: ClientResult, sourceView?: SourceView): Promise<{ panelDispose: () => void; service: ServiceController; handle: ClientActionHandle; dispose: () => void }> {
     const kept = route.method_action ? this.clientResults.get(route.method_action) : undefined;
     if (route.method_action && !kept) throw new ClientError("validation", "This client action has expired. Open its originating menu again.");
     const result = kept ?? persisted ?? await this.loadClientAction(rpcId(route.action!));
     if (!clientActions.has(result.tag)) throw new ClientError("unsupported", `Client action '${result.tag}' is declared by the server but not registered by this page. Reload the page.`);
+    if (sourceView && result.tag !== "view_editor.studio") throw new ClientError("validation", "The View Editor action has changed. Reload this page.");
     const factory = clientActions.get(result.tag);
     const key = route.method_action ?? `${result.tag}:${result.id}`;
     const mounted = await mountControlPanel(staging, { title: result.name, model: "" }, error => this.reportError(error));
@@ -5721,6 +5737,7 @@ export class HumanApp {
       userId: this.userId, currentCompanyId: this.activeCompanyIds[0]!, activeCompanyIds: [...this.activeCompanyIds],
       csrfToken: text(object(this.headerBootstrap["csrf"])["logout"], "session token"),
       action: { id: result.id, name: result.name, tag: result.tag, params: result.params },
+      ...(sourceView ? { sourceView } : {}),
       restored: this.clientStates.get(key) ?? null,
       open: (input, options) => this.openPageAction(input, generation, result.name, options?.sourceCompanyId),
       openWizard: async xmlId => {
@@ -6100,7 +6117,13 @@ export class HumanApp {
     await state.load(result.res_id ?? undefined);
     if (!this.live(binding) || this.wizard !== previous) return;
     let scope: WizardDialog;
-    scope = new WizardDialog({ actorName: this.userName, profileTitle, numericLocale: this.numericLocale, name: result.name, state, view, rpc: this.rpc, context,debug:this.debug,uid:this.userId,
+    const editLayout = this.layoutEditor(view, state.model);
+    scope = new WizardDialog({
+      ...(editLayout && !profileTitle ? { editLayout: () => this.run(async () => {
+        if (scope.dirty && await this.choose("Edit wizard layout?", "Close this wizard and discard unsaved entries?", ["Discard", "Cancel"]) !== "Discard") return;
+        if (this.wizard === scope && this.live(binding)) await editLayout();
+      }) } : {}),
+      actorName: this.userName, profileTitle, numericLocale: this.numericLocale, name: result.name, state, view, rpc: this.rpc, context,debug:this.debug,uid:this.userId,
       action:(id,effective)=>this.declaredButtonAction(id,state,view.fields,effective,binding,refresh,scope),
       url:href=>runUrlButton(href,{baseUrl:location.href,navigate:async route=>{if(!await scope.canLeave(true))return;await scope.close();await this.navigate(route);},openExternal:(url,target,features)=>{window.open(url,target,features);}}),
       openRecord: async (model, id) => { if (this.live(binding)) await this.openRelatedRecord(model, id); }, views: this.viewLoader,
@@ -6733,7 +6756,13 @@ export class HumanApp {
     // The model's own bound actions would follow here, after a divider; this client loads none for the form route yet.
     // Reload (it also checks the outcome of an interrupted save) closes the menu.
     const menuDivider = el("div", undefined, "dropdown-divider"); menuDivider.setAttribute("role", "separator");
-    actionMenu.append(menuDivider, reloadBtn);
+    actionMenu.append(menuDivider);
+    const editLayout = this.layoutEditor(view, state.model);
+    if (editLayout) actionMenu.append(actionButton("Edit layout", () => {
+      actionMenu.classList.remove("open");
+      runFormAction(editLayout);
+    }, "dropdown-item edit-layout-btn"));
+    actionMenu.append(reloadBtn);
     actionDropdown.append(actionToggle, actionMenu);
     // A menu may only own menu items and separators (the dropdown component sets role="menu" on the panel).
     for (const item of actionMenu.querySelectorAll<HTMLElement>("button")) item.setAttribute("role", "menuitem");

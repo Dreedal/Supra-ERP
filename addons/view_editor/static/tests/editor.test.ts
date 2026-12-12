@@ -125,3 +125,36 @@ test("wizard controls change a widget and preserve the dialog actions", async ()
   editor.dispose();
   expect(host.childElementCount).toBe(0);
 });
+
+test("an explicit source opens the exact eligible view instead of a previously restored layout", async () => {
+  const host = document.createElement("main");
+  document.body.append(host);
+  const call = vi
+    .fn()
+    .mockResolvedValueOnce({ company: 10, views: [{ ...view, id: 7 }, view] })
+    .mockResolvedValueOnce(source());
+  const env = {
+    host,
+    rpc: { call },
+    restored: { id: 7 },
+    sourceView: { id: 8, model: view.model, type: "form" },
+    currentCompanyId: 10,
+    companies: [{ id: 10, name: "Contoh" }],
+  } as unknown as ClientActionEnvironment;
+  const editor = await new Studio(env).mount();
+  expect(call).toHaveBeenLastCalledWith("view.editor.revision", "erp_editor_open", {
+    view_id: 8,
+    context: { allowed_company_ids: [10] },
+  });
+  expect(host.querySelector(".ve-paper.ve-wizard")).not.toBeNull();
+  editor.dispose();
+  for (const target of [
+    { id: 9, model: view.model, type: "form" },
+    { id: 8, model: "other.model", type: "form" },
+    { id: 8, model: view.model, type: "list" },
+  ] as const) {
+    call.mockResolvedValueOnce({ company: 10, views: [view] });
+    await expect(new Studio({ ...env, sourceView: target }).mount()).rejects.toThrow("unavailable");
+  }
+  expect(call.mock.calls.filter((args) => args[1] === "erp_editor_open")).toHaveLength(1);
+});
