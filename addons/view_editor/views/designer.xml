@@ -5,6 +5,6 @@
     <field name="name">View Editor</field>
     <field name="tag">view_editor.studio</field>
   </record>
-  <menuitem id="menu_designer" name="View Editor" action="designer_action" web_icon="lucide:panels-top-left"
+  <menuitem id="menu_designer" name="View Editor" action="designer_action" web_icon="base,static/description/icons/view_editor.svg"
             groups="base.group_system,view_editor.group_designer" sequence="69"/>
 </erp>
