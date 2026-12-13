@@ -363,12 +363,18 @@ export class HumanApp {
   private messagingStore?: MessagingStore;
   private discuss?: ReturnType<typeof renderDiscuss>;
 
+  /** The thread socket policy for the companies the page reads with: the active one first, then the other selected. */
+  private threadPolicy(reconnect: { company: number; csrf: string; retry: readonly [number, number] }):
+    { company: number; companies: readonly number[]; csrf: string; retry: readonly [number, number] } {
+    return { ...reconnect, company: this.activeCompanyIds[0]!, companies: [...this.activeCompanyIds] };
+  }
+
   private getDiscuss(): ReturnType<typeof renderDiscuss> {
     if (!this.discuss) {
       this.discuss = renderDiscuss({
         rpc: this.rpc, store: this.getMessagingStore(), uid: this.userId, userName: this.userName,
         context: this.context,
-        ...(this.threadReconnect ? { policy: { ...this.threadReconnect, company: this.activeCompanyIds[0]! } } : {}),
+        ...(this.threadReconnect ? { policy: this.threadPolicy(this.threadReconnect) } : {}),
         openWorkspace: () => this.run(async () => {
           const menu = [...this.menus.values()].find(item => item.parentId === null && item.module === "mail" && item.kind === "client" && item.action !== null);
           if (!menu?.action) throw new ClientError("permission", "The Discuss workspace is unavailable for this user.");
@@ -1741,7 +1747,7 @@ export class HumanApp {
    *  shortcut: an action that answers a page, a dialog or a report is refused after it ran; send it through
    *  `consumeAction` once a script needs to open one from the Actions button. */
   private async runBound(action: BoundAction, model: string, ids: readonly number[], context: Record<string, unknown>, refresh: () => Promise<void>): Promise<void> {
-    const value = await runBoundAction(this.rpc, action, model, ids);
+    const value = await runBoundAction(this.rpc, action, model, ids, this.context);
     const result = value === false || value === null || value === undefined ? undefined
       : actionResult(await this.rpc.call(model, "erp_normalize_action_result", { wire_major: 1, result: value, context }));
     // the records may have changed whatever the action answered
@@ -6218,11 +6224,23 @@ export class HumanApp {
     let headingObserver: MutationObserver | undefined;
     let formHotkeys: ReturnType<typeof createHotkeyController> | undefined;
     let scalarChange: Promise<void> | undefined;
+    const lineChanges = new Set<Promise<void>>();
     let queuedAction: (() => Promise<void>) | undefined;
     let createButton: HTMLButtonElement | undefined;
+    /** Runs the action queued behind a change, when the form it was queued on is still the one shown. */
+    const runQueued = (generation: number): void => {
+      if (lineChanges.size || scalarChange) return;
+      if (queuedAction && generation === this.generation && !this.lifetime.signal.aborted && !this.expired) {
+        const next = queuedAction;
+        queuedAction = undefined;
+        this.run(next);
+      } else {
+        queuedAction = undefined;
+      }
+    };
     const runFormAction = (job: () => Promise<void>): void => {
       if (this.lifetime.signal.aborted || binding !== this.generation || this.expired) return;
-      if (scalarChange) {
+      if (scalarChange || lineChanges.size) {
         queuedAction = job;
         return;
       }
@@ -6803,14 +6821,26 @@ export class HumanApp {
       composeEmail: () => runFormAction(() => clickButton({ kind: "button", name: "action_open_external_email", label: "Email", variant: "secondary", confirm: null, invisible: null })),
       numericLocale: this.numericLocale, signal: this.lifetime.signal, form, state, view, headerHost, smartHost, asideHost, chatterHost, rpc: this.rpc, context: context,
       canEdit, recordEvents: true,
-      ...(this.threadReconnect && { threadSocket: this.threadReconnect }),
+      ...(this.threadReconnect && { threadSocket: this.threadPolicy(this.threadReconnect) }),
       messagingStore: this.getMessagingStore(), uid: this.userId, userName: this.userName,
       run: this.run, report: error => this.reportError(error), messages: this.messages, editorLocale: this.editorLocale,
       notify: message => this.messages.notifications.add(message, { level: "warning" }),
+      // A line can start a parent onchange before its own promise settles. Wait for both
+      // independently, and cancel the queued action if either one fails.
+      hold: work => {
+        lineChanges.add(work);
+        void work.then(() => {
+          lineChanges.delete(work);
+          runQueued(binding);
+        }, () => {
+          lineChanges.delete(work);
+          queuedAction = undefined;
+        });
+      },
       // A link clicked while a field's change is still on its way (a line dialog commits its line, then opens the link)
       // opens once that change has landed, so leaving the form asks about it; a change that failed reports itself and opens nothing.
       openRecord: async (model, id) => {
-        if (scalarChange) { try { await scalarChange; } catch { return; } }
+        try { await Promise.all(lineChanges); await scalarChange; } catch { return; }
         await this.openRelatedRecord(model, id);
       }, views: this.viewLoader, button: renderButton, navigation: fieldNavigation,
       changeValues: (changes, focus) => this.run(async () => {
@@ -6840,13 +6870,8 @@ export class HumanApp {
         scalarChange = work;
         return work.finally(() => {
           if (scalarChange === work) scalarChange = undefined;
-          if (changeOk && queuedAction && changeGeneration === this.generation && !this.lifetime.signal.aborted && !this.expired) {
-            const next = queuedAction;
-            queuedAction = undefined;
-            this.run(next);
-          } else {
-            queuedAction = undefined;
-          }
+          if (changeOk) runQueued(changeGeneration);
+          else queuedAction = undefined;
         });
       }),
       stage: (name, value) => {
@@ -6886,13 +6911,8 @@ export class HumanApp {
         scalarChange = work;
         return work.finally(() => {
           if (scalarChange === work) scalarChange = undefined;
-          if (changeOk && queuedAction && changeGeneration === this.generation && !this.lifetime.signal.aborted && !this.expired) {
-            const next = queuedAction;
-            queuedAction = undefined;
-            this.run(next);
-          } else {
-            queuedAction = undefined;
-          }
+          if (changeOk) runQueued(changeGeneration);
+          else queuedAction = undefined;
         });
       })
     });
@@ -6922,11 +6942,13 @@ export class HumanApp {
               try {
                 const active = document.activeElement;
                 if ((active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement || active instanceof HTMLSelectElement) && surface!.controls().includes(active)) {
-                  const before = scalarChange;
+                  const before = scalarChange, pendingLines = lineChanges.size;
                   active.blur(); // Native change runs the existing field/onchange pipeline before Save.
                   // Programmatic DOM fixtures (and controls that do not emit change on blur) need the same explicit commit event.
-                  if (scalarChange === before && active.closest(".field-dirty,.field-invalid")) active.dispatchEvent(new Event("change", { bubbles: true }));
+                  if (scalarChange === before && pendingLines === lineChanges.size && active.closest(".field-dirty,.field-invalid")) active.dispatchEvent(new Event("change", { bubbles: true }));
                 }
+                // Keep the parent change runnable while the line is pending.
+                if (lineChanges.size) { runFormAction(save); return; }
                 // Blur/change preparation is synchronous; own every subsequent await across all UI entry points.
                 this.keyboardPending = "save";
                 if (scalarChange) {

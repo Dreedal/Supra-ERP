@@ -978,7 +978,8 @@ td button.link { border: 0; background: transparent; color: var(--accent); paddi
 .x2many-row-editing td.x2many-cell-editing > .datetime-editor { display: block; width: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0; gap: 0; }
 .x2many-row-editing td.x2many-cell-editing > .field-label > span:first-child,
 .x2many-row-editing td.x2many-cell-editing > .field-shell > span:first-child,
-.x2many-row-editing td.x2many-cell-editing > .datetime-editor > label { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+.x2many-row-editing td.x2many-cell-editing > .datetime-editor > label,
+.x2many-row-editing td.x2many-cell-editing .field-help { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
 .record-form .x2many-table .x2many-row-editing td.x2many-cell-editing :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
   width: 100%;
   min-width: 0;
@@ -3539,6 +3540,8 @@ button.statusbar-step.is-passed:hover, button.statusbar-step:not(.is-current):ho
 .form-tabs-bar > .form-tabs { flex: 1 1 auto; min-width: 0; border-bottom: 0; }
 .form-tab-more-wrap { flex: 0 0 auto; display: flex; }
 .form-tab-overflow-menu .form-tab-overflow-item { justify-content: flex-start; text-align: start; }
+/* Menu items are display:flex, which would override the hidden attribute: a tab that fits in the row stays out of More. */
+.form-overflow-menu > [hidden] { display: none; }
 
 /* Choice controls share the menu engine and base control geometry across appearances. */
 .choice-dropdown { min-width: 0; }
@@ -11245,4 +11248,18 @@ select.styled-select::picker-icon { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dashboard-workspace .kanban-card { transition: none; }
+}
+/* Tag capsules and badges centre their label. A capsule without a remove button has the same padding on both sides
+   (the narrow end padding is room for the remove button). The label is centred on its cap height: centring the line
+   box leaves the text low with fonts whose ascent and descent differ, such as SF Pro. In a list cell the capsules keep
+   their width and only the last one shortens with an ellipsis, instead of every capsule clipping its name. */
+.many2many-tags .relation-chip:not(:has(> .relation-chip-remove)) { padding-inline: 8px; }
+.list-wrap .list-table .many2many-tags .relation-chip { flex: 0 0 auto; min-height: 22px; }
+.list-wrap .list-table .many2many-tags .relation-chip:last-child { flex: 0 1 auto; min-width: 0; }
+.list-wrap .list-table .many2many-tags .relation-chip-name { min-width: 0; overflow-x: clip; text-overflow: ellipsis; white-space: nowrap; }
+@supports (text-box: trim-both cap alphabetic) {
+  /* The trimmed box is only cap high: a long name clips sideways (for its ellipsis) but not its descenders. */
+  .many2many-tags .relation-chip > :is(.relation-chip-name, .link-button) { text-box: trim-both cap alphabetic; overflow-x: clip; overflow-y: visible; }
+  /* Same outer height as before (line box of 1.3em plus 2px padding on each side), whatever the font's cap height. */
+  .field-badge { display: inline-block; padding-block: calc((1.3em + 4px - 1cap) / 2); text-box: trim-both cap alphabetic; }
 }
