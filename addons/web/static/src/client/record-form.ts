@@ -452,6 +452,7 @@ export class RecordForm {
         hasActivities: node.hasActivities,
         reloadOnActivity: node.reloadOnActivity,
         ...(this.env.uid !== undefined ? { uid: this.env.uid } : {}),
+        ...(this.env.editorLocale?.lang ? { locale: this.env.editorLocale.lang } : {}),
         ...(this.env.userName !== undefined ? { userName: this.env.userName } : {}),
         reloadForm: () => {
           if (state.id === undefined) return Promise.resolve();
