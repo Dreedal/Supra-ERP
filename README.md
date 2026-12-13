@@ -47,8 +47,6 @@ Select **Install workspace**. The wizard starts the public Docker image, install
 
 [Setup and database manager guide](docs/install.md#guided-setup-and-database-manager) · [Preview the wizard](docs/showcase/current/guided-setup.png)
 
-<a id="linux-binary"></a>
-
 ### Native binary
 
 Download the two installer files into an empty directory and run them as your own user. The installer selects a release for Linux AMD64 or macOS ARM64, prefers stable versions, verifies the archive checksum and initializes the demo. No Rust or Node.js toolchain is required.

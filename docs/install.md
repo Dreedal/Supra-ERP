@@ -91,8 +91,6 @@ scripts/install.sh --docker --state-dir "$HOME/.erpforall/sales" --without-demo 
 The initial data mode and module list are fixed for that state directory. Install additional modules
 using the application lifecycle commands after setup.
 
-<a id="linux-binary"></a>
-
 ## Native binary
 
 Use Linux x86_64 or Apple Silicon macOS with Bash, Python 3.8 or newer and curl. On Linux, check the [release bundle](release-v1.md) against the target system’s glibc and libstdc++ versions. The Docker image includes its own runtime libraries. Supply an existing PostgreSQL 18 or later server and its `psql` client, or let the installer start PostgreSQL through Docker. The macOS binary is ad hoc signed and has no Apple notarization. For a local build, use the source installer.
