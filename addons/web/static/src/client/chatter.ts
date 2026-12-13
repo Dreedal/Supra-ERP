@@ -71,6 +71,8 @@ export interface ChatterOptions {
   readonly document?: Document;
   /** Timezone for formatting timestamps. */
   readonly timeZone?: string;
+  /** BCP-47 language of the record, such as `id-ID`; relative dates follow it. */
+  readonly locale?: string;
   /** Reload the parent form after a follower change (the `reload_on_follower` node attribute). */
   readonly reloadOnFollower?: boolean;
   /** Signed-in user id; lets the followers control find the user's own partner. */
@@ -396,6 +398,8 @@ export class Chatter {
         rpc: options.rpc, model: options.model, recordId: options.recordId,
         ...(options.uid !== undefined ? { uid: options.uid } : {}),
         ...(options.reloadOnActivity && options.reloadForm ? { onChange: options.reloadForm } : {}),
+        ...(options.translate ? { translate: options.translate } : {}),
+        ...(options.locale ? { locale: options.locale } : {}),
         onLogged: () => pager.loadLatest(ref),
       });
       activitiesSlot.hidden = false;
