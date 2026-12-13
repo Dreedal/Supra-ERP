@@ -1,7 +1,7 @@
 /*! SPDX-License-Identifier: MIT OR Apache-2.0 */
 import { el, icon, type ClientActionEnvironment, type ClientActionHandle, type IconName } from "@erpforall/client";
 import { catalogue, statusLabel, type Filter } from "./catalogue.js";
-import { installed, installedReports, openInstalled, type Installed } from "./native.js";
+import { type NativeSession, installedReports, openInstalled, type Installed } from "./native.js";
 import { Canvas, shift, type Tools } from "./canvas.js";
 import { action, dialog, field, group, input, kindLabel, properties, section, select } from "./controls.js";
 import {
@@ -43,6 +43,7 @@ export class Studio implements ClientActionHandle {
   private root = el("div", undefined, "rd-studio");
   private workspace = el("div", undefined, "rd-workspace");
   private browsing = true;
+  private native?: NativeSession;
   private filter: Filter = { query: "", kind: "All" };
   private reports: Installed[] = [];
   private top = el("header", undefined, "rd-top");
@@ -89,12 +90,14 @@ export class Studio implements ClientActionHandle {
     this.store = new LayoutStore(env.rpc, env.currentCompanyId ?? 0);
   }
   readonly edits = {
-    busy: () => this.working,
+    busy: () => this.working || !!this.native?.busy(),
     dirty: () => this.dirty(),
     save: async () => {
-      if (!this.browsing) await this.persist("draft");
+      if (this.native) await this.native.save();
+      else if (!this.browsing) await this.persist("draft");
     },
     discard: () => {
+      if (this.native) return this.showCatalogue();
       if (this.browsing) return;
       if (this.original) this.load(JSON.parse(this.original) as Doc, this.historyId);
       else this.showCatalogue();
@@ -105,6 +108,7 @@ export class Studio implements ClientActionHandle {
   }
   dispose(): void {
     this.disposed = true;
+    this.native?.dispose();
     this.observer?.disconnect();
     this.canvas.dispose();
     this.root.remove();
@@ -133,6 +137,8 @@ export class Studio implements ClientActionHandle {
     return this;
   }
   private showCatalogue(): void {
+    this.native?.dispose();
+    this.native = undefined;
     this.browsing = true;
     this.historyId = 0;
     this.generation++;
@@ -158,7 +164,17 @@ export class Studio implements ClientActionHandle {
     this.root.setAttribute("aria-busy", "true");
     try {
       if ("report" in entry) {
-        await openInstalled(this.env, this.store, entry.report, () => !this.disposed && this.browsing);
+        const session = await openInstalled(
+          this.env,
+          this.store,
+          entry.report,
+          () => !this.disposed && this.browsing,
+          () => this.switchDoc(() => this.showCatalogue()),
+        );
+        if (session && !this.disposed) {
+          this.native = session;
+          this.root.replaceChildren(session.node);
+        }
       } else {
         const doc = await this.store.open(entry);
         if (!this.disposed && this.browsing) this.load(doc, entry.id);
@@ -220,6 +236,7 @@ export class Studio implements ClientActionHandle {
     this.env.notice(e instanceof Error ? e.message : String(e));
   }
   private dirty(): boolean {
+    if (this.native) return this.native.dirty();
     return !this.browsing && JSON.stringify(this.doc) !== this.original;
   }
   private async persist(state: Revision["state"]): Promise<void> {
@@ -381,7 +398,15 @@ export class Studio implements ClientActionHandle {
       tab("left", "Tools", "menu"),
       group(undo, redo),
       action("New layout", () => this.newDialog(), "plus"),
-      action("Edit existing", () => this.env.run(() => installed(this.env, this.store)), "file-text"),
+      action(
+        "Edit existing",
+        () =>
+          this.switchDoc(() => {
+            this.filter = { kind: "Installed", query: "" };
+            this.showCatalogue();
+          }),
+        "file-text",
+      ),
       history,
       file,
       el("i", undefined, "rd-divider"),

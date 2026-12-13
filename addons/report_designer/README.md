@@ -32,17 +32,22 @@ same filters. Save a draft first to keep your edits.
 
 1. Filter by **Installed** or choose **Edit existing** from the canvas. Enter a model such as
    `stock.picking`. Select **Delivery Slip**. The list follows the user's report bindings.
-2. Select a title, label, column heading or field. Edit the printed wording or adjust the size,
-   weight and colour where the template supports it. For example, change **Source Document** to
-   **Order reference**. Under **Information order**, drag a row or use the arrows.
-   The value and its visibility rule move with its label.
-3. Select **Preview PDF** and choose a record belonging to the active company. The server applies
-   the edits in memory, checks read access and renders the document using its installed report
-   engine. The browser shows a proof without creating an attachment.
-4. Select **Save draft** to keep working or **Publish** to use the changes on the existing report.
+2. The **Layout** canvas opens directly in the editor. Double-click **Source Document** and type
+   **Order reference**. Press Enter to apply or Escape to cancel. Keyboard users can focus a label
+   and press F2. Select a heading or field to adjust the available type, colour and alignment options
+   in **Properties**. Use the searchable outline for conditional text and shared components.
+3. Drag an information block onto another in the same row, or use the arrows in **Information order**.
+   Its label, value and visibility rule move together. Drag the right grip or set **Column width**
+   to change how many of the twelve grid columns a supported block occupies. Use **Undo** or **Redo**
+   to step through changes. On small screens, open **Outline** and **Properties** from the toolbar.
+4. The canvas shows the structure, including conditional alternatives and field placeholders.
+   For exact page breaks, values and company branding, select **Preview PDF** and choose a record
+   of the active company. The proof updates as you edit in the side panels. Select **Layout** to
+   return to the canvas. The server checks read access and renders in memory without creating an attachment.
+5. Select **Save draft** to keep working or **Publish** to use the changes on the existing report.
    Reprint a transfer via **Print → Delivery Slip**. Other reports sharing a template keep their own
    settings. The print engine selects the revision by report action and document company.
-5. Select a previous revision to review or republish it. **Restore original** withdraws the company's
+6. Select a previous revision to review or republish it. **Restore original** withdraws the company's
    changes. The installed templates remain intact. An upgrade that changes those sources requires
    review before an old edit can be applied again.
 

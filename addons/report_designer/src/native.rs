@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Scoped edits to installed reports. Only the server can select XML ranges.
 //! Bindings, expressions, loops and access conditions never enter the patch language.
+mod blueprint;
 use super::Design;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use erp_addon_base::{
@@ -17,6 +18,8 @@ use std::ops::Range;
 pub(super) const TARGET: &str = "ir.actions.report";
 type Sources = Vec<(String, String)>;
 struct Part {
+    at: usize,
+    width_call: Option<Range<usize>>,
     source: usize,
     label: String,
     kind: String,
@@ -33,11 +36,28 @@ fn invalid() -> Error {
     Error::validation("Invalid report changes. Reopen the installed report.")
 }
 
+fn info_column(sources: &Sources) -> Option<(usize, Range<usize>)> {
+    let index = sources
+        .iter()
+        .position(|(name, _)| name == "web.document_info_item")?;
+    let doc = roxmltree::Document::parse(&sources[index].1).ok()?;
+    let mut columns = doc
+        .descendants()
+        .filter(|n| n.has_tag_name("div") && n.attribute("class") == Some("col-3"));
+    let col = columns.next()?;
+    if columns.next().is_some() || col.ancestors().any(|n| n.has_attribute("groups")) {
+        return None;
+    }
+    Some((index, col.attribute_node("class")?.range_value()))
+}
+
 impl Template {
     fn parse(mut sources: Sources) -> Result<Self> {
         sources.sort_by(|a, b| a.0.cmp(&b.0));
         let mut hash = Sha256::new();
         let mut parts = Vec::new();
+        let mut titles = Vec::new();
+        let resizable = info_column(&sources).is_some();
         for (source, (key, xml)) in sources.iter().enumerate() {
             hash.update(key.as_bytes());
             hash.update([0]);
@@ -50,9 +70,32 @@ impl Template {
                 {
                     continue;
                 }
+                let at = node.range().start;
+                if node.has_attribute("t-call") {
+                    for (attr, kind) in [("title.translate", "Title"), ("party.translate", "Label")]
+                    {
+                        if let Some(label) = node.attribute_node(attr) {
+                            titles.push(Part {
+                                source,
+                                at,
+                                width_call: None,
+                                label: label.value().into(),
+                                kind: kind.into(),
+                                text: Some(label.range_value()),
+                                style: None,
+                                item: None,
+                            });
+                        }
+                    }
+                }
                 if let Some(label) = node.attribute_node("label.translate") {
                     parts.push(Part {
                         source,
+                        at,
+                        width_call: node
+                            .attribute_node("t-call")
+                            .filter(|a| resizable && a.value() == "web.document_info_item")
+                            .map(|a| a.range_value()),
                         label: label.value().into(),
                         kind: "Label".into(),
                         text: Some(label.range_value()),
@@ -85,6 +128,25 @@ impl Template {
                 let literal = node
                     .children()
                     .find(|n| n.is_text() && n.text().is_some_and(|s| !s.trim().is_empty()));
+                if tag == "t"
+                    && let Some(name @ ("done_label" | "party")) = node.attribute("t-set")
+                    && let Some(text) = literal
+                {
+                    titles.push(Part {
+                        source,
+                        at,
+                        width_call: None,
+                        label: text.text().unwrap_or_default().trim().to_owned(),
+                        kind: if name == "done_label" {
+                            "Column".into()
+                        } else {
+                            "Label".into()
+                        },
+                        text: Some(text.range()),
+                        style: None,
+                        item: None,
+                    });
+                }
                 let bound = node.attribute("t-field");
                 let title = tag == "t"
                     && matches!(
@@ -141,6 +203,8 @@ impl Template {
                 };
                 parts.push(Part {
                     source,
+                    at,
+                    width_call: None,
                     label,
                     kind: kind.into(),
                     text,
@@ -149,6 +213,8 @@ impl Template {
                 });
             }
         }
+        // Schema 1 uses positional IDs. Keep existing publications valid.
+        parts.extend(titles);
         Ok(Self {
             sources,
             parts,
@@ -158,7 +224,7 @@ impl Template {
     fn describe(&self) -> Json {
         Json::Array(self.parts.iter().enumerate().map(|(i,p)|json!({
             "id":i.to_string(),"source":self.sources[p.source].0,"kind":p.kind,"label":p.label,
-            "text":p.text.is_some(),"style":p.style.is_some(),"group":p.item.as_ref().map(|(name,_)|name)
+            "width":p.width_call.is_some(),"text":p.text.is_some(),"style":p.style.is_some(),"group":p.item.as_ref().map(|(name,_)|name)
         })).collect())
     }
     fn apply(mut self, raw: &str) -> Result<Sources> {
@@ -175,6 +241,7 @@ impl Template {
         if changes.len() > 500 {
             return Err(invalid());
         }
+        let mut widths = std::collections::BTreeMap::new();
         let mut edits = Vec::new();
         for (id, change) in changes {
             let index = id.parse::<usize>().map_err(|_| invalid())?;
@@ -210,6 +277,24 @@ impl Template {
                             format!("{}{}{}", &original[..lead], text, &original[end..]),
                         ));
                     }
+                    "span" => {
+                        let range = part.width_call.clone().ok_or_else(invalid)?;
+                        let width = v
+                            .as_u64()
+                            .filter(|n| (2..=12).contains(n))
+                            .ok_or_else(invalid)?;
+                        let key = widths
+                            .entry(width)
+                            .or_insert_with(|| format!("report_designer.info_width_{width}"));
+                        edits.push((part.source, range, key.clone()));
+                    }
+                    "align" => {
+                        let align = v
+                            .as_str()
+                            .filter(|s| matches!(*s, "left" | "center" | "right"))
+                            .ok_or_else(invalid)?;
+                        css.push_str(&format!("text-align:{align};"));
+                    }
                     "size" => {
                         let pt = v
                             .as_u64()
@@ -242,8 +327,21 @@ impl Template {
             }
         }
         edits.sort_by_key(|(source, range, _)| (*source, range.start));
-        for (source, range, value) in edits.into_iter().rev() {
-            self.sources[source].1.replace_range(range, &value);
+        for (source, range, value) in edits.iter().rev() {
+            self.sources[*source].1.replace_range(range.clone(), value);
+        }
+        if !widths.is_empty() {
+            // Derive only the grid class from the trusted shared component. Keep its
+            // body, translations and any field styles, without changing other calls.
+            let (source, range) = info_column(&self.sources).ok_or_else(invalid)?;
+            for (width, key) in widths {
+                if self.sources.iter().any(|(name, _)| name == &key) {
+                    return Err(invalid());
+                }
+                let mut xml = self.sources[source].1.clone();
+                xml.replace_range(range.clone(), &format!("col-{width}"));
+                self.sources.push((key, xml));
+            }
         }
         if let Some(request) = patch.get("order") {
             let groups = request.as_object().ok_or_else(invalid)?;
@@ -251,17 +349,30 @@ impl Template {
                 return Err(invalid());
             }
             if !groups.is_empty() {
-                // Text changes invalidate byte offsets. Resolve the edited nodes again.
-                let mut updated = Self::parse(self.sources)?;
+                // A newly styled field no longer qualifies as an unstyled part.
+                // Translate the original byte offsets instead of assigning IDs again.
+                let offset = |source: usize, pos: usize| {
+                    edits
+                        .iter()
+                        .filter(|(s, r, _)| *s == source && r.end <= pos)
+                        .fold(pos, |x, (_, r, value)| x - r.len() + value.len())
+                };
                 let mut moves = Vec::new();
                 for (group, ids) in groups {
-                    let items: Vec<_> = updated
+                    let items: Vec<_> = self
                         .parts
                         .iter()
                         .enumerate()
                         .filter_map(|(id, part)| {
                             let (name, range) = part.item.as_ref()?;
-                            (group == name).then_some((id.to_string(), part.source, range))
+                            (group == name).then(|| {
+                                (
+                                    id.to_string(),
+                                    part.source,
+                                    offset(part.source, range.start)
+                                        ..offset(part.source, range.end),
+                                )
+                            })
                         })
                         .collect();
                     let ids = ids.as_array().ok_or_else(invalid)?;
@@ -278,15 +389,15 @@ impl Template {
                         moves.push((
                             slot.1,
                             slot.2.clone(),
-                            updated.sources[from.1].1[from.2.clone()].to_owned(),
+                            self.sources[from.1].1[from.2.clone()].to_owned(),
                         ));
                     }
                 }
                 moves.sort_by_key(|(source, range, _)| (*source, range.start));
                 for (source, range, value) in moves.into_iter().rev() {
-                    updated.sources[source].1.replace_range(range, &value);
+                    self.sources[source].1.replace_range(range, &value);
                 }
-                return Ok(updated.sources);
+                return Ok(self.sources);
             }
         }
         Ok(self.sources)
@@ -390,7 +501,7 @@ impl Design {
         author(this, tx).await?;
         let (original, t) = original(tx, &report).await?;
         Ok(json_value(
-            json!({"series":original.id.to_string(),"name":original.name,"model":original.model,"digest":t.digest,"parts":t.describe()}),
+            json!({"series":original.id.to_string(),"name":original.name,"model":original.model,"digest":t.digest,"parts":t.describe(),"blueprint":t.blueprint(&original.report_name)?}),
         ))
     }
 
@@ -419,6 +530,55 @@ impl Design {
 #[allow(clippy::unwrap_used, reason = "fixture assertions")]
 mod tests {
     use super::*;
+    #[test]
+    fn canvas_keeps_ids_and_reorders_styled_fields_with_their_labels() {
+        let source = || {
+            Template::parse(vec![
+            ("sale.root".into(),r#"<t><t t-call="sale.header" title.translate="Order"/><div groups="restricted"><span>Hidden</span></div></t>"#.into()),
+            ("sale.header".into(),r#"<t><t t-call="web.document_title" title="title"/><t t-call="web.document_info"><t t-call="web.document_info_item" label.translate="First"><span t-field="o.date"/></t><t t-if="o.ok" t-call="web.document_info_item" label.translate="Second"><span t-field="o.name"/></t></t></t>"#.into()),
+            ("web.document_info_item".into(),r#"<div class="col-3"><t t-out="0"/></div>"#.into())
+        ]).unwrap()
+        };
+        let template = source();
+        let tree = template.blueprint("sale.root").unwrap();
+        assert_eq!(tree[0]["kind"], "title");
+        assert_eq!(tree[0]["children"][0]["id"], "4");
+        assert_eq!(tree[1]["children"][1]["children"][0]["id"], "2");
+        assert!(!template.describe().to_string().contains("Hidden"));
+        assert!(!json!(tree).to_string().contains("o.ok"));
+        let group = &template.parts[0].item.as_ref().unwrap().0;
+        let patch = |changes: Json| {
+            json!({"schema":1,"digest":template.digest,"changes":changes,"order":{(group):["2","0"]}}).to_string()
+        };
+        let xml=source().apply(&patch(json!({"0":{"text":"Reference & date","span":6},"1":{"size":17},"4":{"text":"Purchase"}}))).unwrap();
+        let header = &xml[0].1;
+        assert!(header.find("Second").unwrap() < header.find("Reference &amp; date").unwrap());
+        assert!(header.contains(r#"style="font-size:17pt;" t-field="o.date""#));
+        assert!(header.contains(r#"t-if="o.ok""#));
+        assert!(xml[1].1.contains(r#"title.translate="Purchase""#));
+        for change in [
+            json!({"0":{"span":13}}),
+            json!({"1":{"span":6}}),
+            json!({"1":{"align":"left;color:red"}}),
+        ] {
+            assert!(source().apply(&patch(change)).is_err());
+        }
+    }
+
+    #[test]
+    fn static_defaults_are_shown_in_their_slots_and_alternatives_remain_editable() {
+        let t=Template::parse(vec![("a.b".into(),r#"<t><t t-set="kind">Invoice</t><t t-set="kind" t-if="o.credit">Credit</t><t t-set="done_label">Delivered</t><t t-call="web.document_title" title="kind"/><th t-out="done_label"/></t>"#.into())]).unwrap();
+        let tree = t.blueprint("a.b").unwrap();
+        assert_eq!(tree[0]["kind"], "variant");
+        assert_eq!(tree[0]["children"][0]["id"], "1");
+        assert_eq!(tree[1]["children"][0]["id"], "0");
+        assert_eq!(tree[2]["children"][0]["id"], "2");
+        let patch = json!({"schema":1,"digest":t.digest,"changes":{"2":{"text":"Sent"}}});
+        let result = t.apply(&patch.to_string()).unwrap();
+        assert!(result[0].1.contains(r#"t-set="done_label">Sent"#));
+        assert!(result[0].1.contains(r#"t-out="done_label""#));
+    }
+
     #[test]
     fn edits_are_escaped_and_bound_expressions_stay_intact() {
         let t = || {

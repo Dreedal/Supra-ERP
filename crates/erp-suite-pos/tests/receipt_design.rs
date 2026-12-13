@@ -222,6 +222,8 @@ async fn check_installed(tx: &mut erp_orm::Transaction, designs: &erp_orm::Recor
         .iter()
         .find(|p| p["label"] == "Source Document")
         .unwrap();
+    assert_eq!(label["width"], true);
+    assert!(parts["blueprint"].to_string().contains(r#""kind":"table""#));
     let group = label["group"].as_str().unwrap();
     let reversed: Vec<_> = parts["parts"]
         .as_array()
@@ -234,7 +236,7 @@ async fn check_installed(tx: &mut erp_orm::Transaction, designs: &erp_orm::Recor
     assert!(reversed.len() > 1);
     let patch = json!({"schema":1,"digest":parts["digest"],"changes":{
       (part["id"].as_str().unwrap()):{"text":"Item description","size":11,"bold":true},
-      (label["id"].as_str().unwrap()):{"text":"Order reference"}
+      (label["id"].as_str().unwrap()):{"text":"Order reference","span":6}
     },"order":{(group):reversed}});
     let vals = RawVals::new()
         .set_cell("name", Cell::Str("Delivery".into()))
@@ -254,6 +256,8 @@ async fn check_installed(tx: &mut erp_orm::Transaction, designs: &erp_orm::Recor
     };
     assert!(current.to_string().contains("Item description"));
     let xml = current.to_string();
+    assert!(xml.contains("report_designer.info_width_6"));
+    assert!(xml.contains("col-6"));
     assert!(xml.find("Operation Type").unwrap() < xml.find("Order reference").unwrap());
     let kind = &tx.query("SELECT id, default_location_src_id, default_location_dest_id FROM stock_picking_type WHERE company_id=$1 AND default_location_src_id IS NOT NULL AND default_location_dest_id IS NOT NULL ORDER BY id LIMIT 1",&[&company]).await.unwrap()[0];
     let transfer = designs
@@ -277,6 +281,14 @@ async fn check_installed(tx: &mut erp_orm::Transaction, designs: &erp_orm::Recor
     let report = erp_addon_base::report_print::find(tx, reference)
         .await
         .unwrap();
+    let sources = serde_json::from_value(current.as_ref().clone()).unwrap();
+    let preview =
+        erp_addon_base::report_print::preview_template(tx, &report, transfer.ids()[0], sources)
+            .await
+            .unwrap();
+    assert!(preview.nodes().iter().any(
+        |node| matches!(node,erp_sdk::report::Node::Text(text) if text.contains("Order reference"))
+    ));
     let document = erp_addon_base::report_print::prepare(tx, &report, &transfer.ids())
         .await
         .unwrap();
