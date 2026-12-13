@@ -161,10 +161,13 @@ fn million_advance_eight_hundred_thousand_claim_and_cash_return_clear_the_ledger
         let mut tx = orm.begin(SUPERUSER_ID).await.unwrap();
         let company = external(&mut tx, "base", "main_company").await;
         drop(tx);
-        let mut tx = orm
-            .begin_with(SUPERUSER_ID, Context::new().with_company_id(company))
-            .await
-            .unwrap();
+        let mut tx = erp_testkit::begin_audited_fixture_with(
+            &orm,
+            erp_orm::BeginOptions::new(SUPERUSER_ID)
+                .context(Context::new().with_company_id(company)),
+        )
+        .await
+        .unwrap();
         let alice = external(&mut tx, "hr", "hr_demo_emp_nadia").await;
         // HR can link an existing user to an employee. Use an existing demo login with a posted-contact identity.
         let admin = ensure_admin(&mut tx, company).await;
