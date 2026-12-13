@@ -591,6 +591,12 @@ button.pager-count:focus-visible {
   padding: 0; border: 0; background: transparent; color: var(--muted);
 }
 .control-panel-list .breadcrumbs .list-data-toggle-btn:is(:hover, [aria-expanded=true]) { background: var(--hover); color: var(--text); }
+.nav-dropdown-menu.list-data-menu {
+  width: max-content;
+  min-width: min(14rem, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+}
+.list-data-menu .dropdown-item { column-gap: 10px; min-height: 36px; }
 .list-data-menu .list-wrap-toggle[aria-checked=true]::after { content: "✓" / ""; margin-inline-start: auto; }
 .list-data-menu .action-delete-btn[hidden] { display: none; }
 
