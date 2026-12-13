@@ -1716,7 +1716,7 @@ export class HumanApp {
     const builtin = loadPrintReports(this.rpc, model, { background: true });
     const provider = printLayouts();
     const loading: Promise<PrintableReport[]> = provider
-      ? Promise.all([builtin, provider.reports(this.rpc, this.currentCompanyId, model).catch(error => {
+      ? Promise.all([builtin, provider.reports(this.rpc, this.currentCompanyId, model, this.editorLocale.lang).catch(error => {
         this.reportError(error);
         if (this.printReports.get(model) === loading) this.printReports.delete(model);
         return [];

@@ -1,4 +1,5 @@
 /*! SPDX-License-Identifier: MIT OR Apache-2.0 */
+import { clientLanguage } from "@erpforall/client";
 export const papers = { A4: [210, 297], A5: [148, 210], Letter: [216, 279], "80": [80, 200], "58": [58, 200] } as const;
 export type Paper = keyof typeof papers;
 export type Kind = "text" | "field" | "image" | "line" | "box" | "table" | "barcode" | "qr" | "page" | "receipt";
@@ -309,22 +310,43 @@ export function sample(doc: Doc): Row {
         : {}),
   };
 }
-const amount = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const quantity = new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 });
-export function formatValue(raw: unknown, format: Format): string {
+interface Formatters {
+  amount: Intl.NumberFormat;
+  quantity: Intl.NumberFormat;
+  date: Intl.DateTimeFormat;
+}
+// One formatter set per application language, never one shared formatter that would keep the first
+// language of the session. A layout printed in one language cannot change the next one.
+const formatters = new Map<string, Formatters>();
+function formattersFor(locale: string | undefined): Formatters {
+  const tag = (locale ?? clientLanguage()).replaceAll("_", "-");
+  let set = formatters.get(tag);
+  if (!set) {
+    set = {
+      amount: new Intl.NumberFormat(tag, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+      quantity: new Intl.NumberFormat(tag, { maximumFractionDigits: 6 }),
+      date: new Intl.DateTimeFormat(tag, { dateStyle: "medium", timeZone: "UTC" }),
+    };
+    formatters.set(tag, set);
+  }
+  return set;
+}
+/** `locale` is the application language (a `res.lang` code such as `id_ID`); it is normalised to the
+ *  tag form Intl expects. A caller without one gets the client's selected language, the same fallback
+ *  `t` uses, so a value never follows the browser's language. An explicit invalid tag fails inside
+ *  Intl instead of falling back to that default. */
+export function formatValue(raw: unknown, format: Format, locale?: string): string {
   if (raw == null || raw === false) return "";
   const v = Array.isArray(raw) ? raw[1] : raw;
   if (typeof v !== "string" && typeof v !== "number" && typeof v !== "boolean") return "";
   const s = String(v);
   if (format === "upper") return s.toUpperCase();
   if (format === "date" && /^\d{4}-\d\d-\d\d/.test(s))
-    return new Date(s.slice(0, 10) + "T00:00:00Z").toLocaleDateString(undefined, {
-      dateStyle: "medium",
-      timeZone: "UTC",
-    });
+    return formattersFor(locale).date.format(new Date(s.slice(0, 10) + "T00:00:00Z"));
   if ((format === "amount" || format === "number") && /^-?\d+(?:\.\d+)?$/.test(s)) {
+    const f = formattersFor(locale);
     // Intl accepts decimal strings without the intermediate loss of precision of Number(s).
-    return (format === "amount" ? amount : quantity).format(s as `${number}`);
+    return (format === "amount" ? f.amount : f.quantity).format(s as `${number}`);
   }
   return s;
 }
