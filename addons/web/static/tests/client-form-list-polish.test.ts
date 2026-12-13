@@ -261,3 +261,9 @@ test("tag capsules and badges centre their label", () => {
   expect(last(".list-wrap .list-table .many2many-tags .relation-chip:last-child")).toContain("flex: 0 1 auto");
   expect(last(".list-wrap .list-table .many2many-tags .relation-chip-name")).toContain("text-overflow: ellipsis");
 });
+
+test("field help inside an inline-edited sub-list cell is visually hidden instead of overflowing the row", () => {
+  const body = normal(last(".x2many-row-editing td.x2many-cell-editing .field-help"));
+  expect(body).toContain("position: absolute");
+  expect(body).toContain("clip-path: inset(50%)");
+});
