@@ -1,7 +1,7 @@
 /*! SPDX-License-Identifier: MIT OR Apache-2.0 */
 import { afterEach, expect, it, vi } from "vitest";
 import { meetingCalendar } from "../src/client.js";
-import type { Agenda, Meeting } from "../src/time.js";
+import type { Agenda, Meeting, Person } from "../src/time.js";
 import type { CalendarProjectionEnvironment } from "@erpforall/client";
 
 const guest: Meeting = {
@@ -17,7 +17,10 @@ const guest: Meeting = {
   all_day: false,
   busy_users: [],
 };
-function setup() {
+function setup(options: {
+  people?: Person[];
+  availability?: { start: string; end: string }[];
+} = {}) {
   const data: Agenda = {
     meetings: [guest, { ...guest, id: null, name: "Busy", rsvp: null }],
     absences: [
@@ -36,9 +39,13 @@ function setup() {
   const rpc = vi.fn(async (_model: string, method: string): Promise<unknown> =>
     method === "agenda"
       ? data
-      : method === "people" || method === "sync_issues"
-        ? []
-        : true,
+      : method === "people"
+        ? options.people ?? []
+        : method === "availability"
+          ? options.availability ?? []
+          : method === "sync_issues"
+            ? []
+            : true,
   );
   const reload = vi.fn(async () => {});
   const dialogs = {
@@ -197,5 +204,147 @@ it("locks meeting inputs until the save finishes and restores editable controls 
   await ui.edits!.save();
   expect(ui.edits!.dirty()).toBe(false);
   expect(document.querySelector("form")).toBeNull();
+  ui.dispose();
+});
+async function openFreeTime(ui: { controls: HTMLElement }) {
+  buttonIn(ui.controls, "Find free time").click();
+  await vi.waitFor(() =>
+    expect(document.querySelector(".calendar-workspace")).not.toBeNull(),
+  );
+  const body = document.querySelector<HTMLElement>(".calendar-workspace")!;
+  const [from, to] = [
+    ...body.querySelectorAll<HTMLInputElement>('input[type="time"]'),
+  ] as [HTMLInputElement, HTMLInputElement];
+  return { body, from, to };
+}
+function buttonIn(root: ParentNode, label: string): HTMLButtonElement {
+  return [...root.querySelectorAll("button")].find(
+    (b) => b.textContent === label,
+  )!;
+}
+it("offers a per-search time range that starts at 09:00-17:00", async () => {
+  const { ui } = setup({ people: [{ id: 4, name: "Me" }] });
+  const { body, from, to } = await openFreeTime(ui);
+  expect(from.value).toBe("09:00");
+  expect(to.value).toBe("17:00");
+  expect(body.textContent).toContain("Search from");
+  expect(body.textContent).toContain("Search to");
+  expect(body.textContent).toContain("applies to this search only");
+  expect(body.textContent).toContain("does not change stored working hours");
+  ui.dispose();
+});
+it("searches only the chosen range and keeps the server read to the whole day", async () => {
+  const { ui, rpc } = setup({ people: [{ id: 4, name: "Me" }] });
+  const { body, from, to } = await openFreeTime(ui);
+  from.value = "07:00";
+  to.value = "09:00";
+  buttonIn(body, "Find times").click();
+  await vi.waitFor(() =>
+    expect(body.querySelectorAll(".calendar-chips button")).toHaveLength(4),
+  );
+  expect(
+    [...body.querySelectorAll(".calendar-chips button")].map(
+      (b) => b.textContent,
+    ),
+  ).toEqual(["7:00 AM", "7:30 AM", "8:00 AM", "8:30 AM"]);
+  expect(rpc).toHaveBeenCalledWith(
+    "calendar.event",
+    "availability",
+    expect.objectContaining({
+      start: "2027-01-03 17:00:00",
+      end: "2027-01-04 17:00:00",
+      users: [4],
+    }),
+    expect.anything(),
+  );
+  ui.dispose();
+});
+it("names the chosen range when no shared time is free in it", async () => {
+  const { ui } = setup({
+    people: [{ id: 4, name: "Me" }],
+    availability: [
+      { start: "2027-01-04 00:00:00", end: "2027-01-04 02:00:00" },
+    ],
+  });
+  const { body, from, to } = await openFreeTime(ui);
+  from.value = "07:00";
+  to.value = "09:00";
+  buttonIn(body, "Find times").click();
+  await vi.waitFor(() =>
+    expect(body.textContent).toContain("No shared free time between"),
+  );
+  expect(body.textContent).toContain("7:00 AM and 9:00 AM");
+  ui.dispose();
+});
+it("drops a free-time answer for a date the dialog no longer shows", async () => {
+  const { ui, rpc } = setup({ people: [{ id: 4, name: "Me" }] });
+  const { body } = await openFreeTime(ui);
+  let resolveBusy!: (value: unknown) => void;
+  rpc.mockImplementationOnce(
+    () => new Promise((resolve) => (resolveBusy = resolve)),
+  );
+  const find = buttonIn(body, "Find times");
+  find.click();
+  body.querySelector<HTMLInputElement>('input[type="date"]')!.value =
+    "2027-01-06";
+  resolveBusy([]);
+  await vi.waitFor(() => expect(find.disabled).toBe(false));
+  expect(body.querySelectorAll(".calendar-chips button")).toHaveLength(0);
+  expect(body.textContent).not.toContain("No shared free time");
+  ui.dispose();
+});
+it("drops a free-time answer after another dialog replaces the search", async () => {
+  const { ui, rpc } = setup({ people: [{ id: 4, name: "Me" }] });
+  const { body } = await openFreeTime(ui);
+  let resolveBusy!: (value: unknown) => void;
+  rpc.mockImplementationOnce(
+    () => new Promise((resolve) => (resolveBusy = resolve)),
+  );
+  buttonIn(body, "Find times").click();
+  buttonIn(ui.controls, "Find free time").click();
+  await vi.waitFor(() => expect(body.isConnected).toBe(false));
+  resolveBusy([]);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const latest = document.querySelector<HTMLElement>(".calendar-workspace")!;
+  expect(latest).not.toBe(body);
+  expect(latest.querySelectorAll(".calendar-chips button")).toHaveLength(0);
+  ui.dispose();
+});
+it("opens the meeting from a slot with the searched duration and colleagues", async () => {
+  const people = [
+    { id: 2, name: "Andi" },
+    { id: 3, name: "Sari" },
+    { id: 4, name: "Me" },
+  ];
+  const { ui } = setup({ people });
+  const { body, from, to } = await openFreeTime(ui);
+  const who = body.querySelectorAll<HTMLSelectElement>("select")[0]!;
+  for (const option of [...who.options])
+    option.selected = option.value === "2" || option.value === "3";
+  from.value = "07:00";
+  to.value = "12:00";
+  const duration = body.querySelectorAll<HTMLSelectElement>("select")[1]!;
+  duration.value = "60";
+  buttonIn(body, "Find times").click();
+  await vi.waitFor(() =>
+    expect(
+      body.querySelectorAll(".calendar-chips button").length,
+    ).toBeGreaterThan(0),
+  );
+  duration.value = "30";
+  buttonIn(body, "7:00 AM").click();
+  await vi.waitFor(() =>
+    expect(document.querySelector("form.calendar-editor")).not.toBeNull(),
+  );
+  const form = document.querySelector("form.calendar-editor")!;
+  const [start, end] = [
+    ...form.querySelectorAll<HTMLInputElement>('input[type="datetime-local"]'),
+  ] as [HTMLInputElement, HTMLInputElement];
+  expect(start.value).toBe("2027-01-04T07:00");
+  expect(end.value).toBe("2027-01-04T08:00");
+  expect(
+    [...form.querySelectorAll("button")].map((b) => b.getAttribute("aria-label")),
+  ).toEqual(expect.arrayContaining(["Remove Andi", "Remove Sari"]));
+  expect(form.querySelector('[aria-label="Remove Me"]')).toBeNull();
   ui.dispose();
 });
