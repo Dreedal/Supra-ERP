@@ -21,6 +21,9 @@ command=(bash "$scripts/install.sh")
 opts=(--dry-run --state-dir "$tmp/state")
 "${command[@]}" --binary --tag v1.0.0-rc.1 "${opts[@]}" > "$tmp/binary"
 grep -q 'verify SHA-256' "$tmp/binary"
+ERPFORALL_INSTALL_UNAME_S=Darwin ERPFORALL_INSTALL_UNAME_M=arm64 \
+  "${command[@]}" --binary --tag v1.0.0 "${opts[@]}" > "$tmp/mac"
+grep -q 'verify SHA-256' "$tmp/mac"
 if grep -Eq 'cargo build|pnpm --dir' "$tmp/binary"; then exit 1; fi
 "${command[@]}" --source "${opts[@]}" > "$tmp/source"
 grep -q 'cargo build' "$tmp/source"

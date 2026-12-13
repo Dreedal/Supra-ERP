@@ -7,7 +7,7 @@
 | Goal | Guide |
 | --- | --- |
 | Set up a company in the browser | [Guided setup and database manager](install.md#guided-setup-and-database-manager) on `main`. Choose an industry, apps and sample data. |
-| Run a specific release candidate | [RC.3 tags and downloads](release-v1.md#install-rc3), [Linux binary](install.md#linux-binary) or [Docker](docker-image.md). |
+| Run a specific release | [Version 1.0](release-v1.md), [Native binary](install.md#native-binary) or [Docker](docker-image.md). |
 | Build a checkout | [Source installation](install.md#source-installation) and [prerequisites](install.md#source-prerequisites). |
 | Open an existing workspace | [First sign-in](../README.md#first-sign-in), [local backups and duplicates](install.md#local-backup-duplication-and-removal) and [troubleshooting](install.md#troubleshooting). |
 | Choose the right modules | [Addon catalog](../addons/README.md), [feature settings](feature-settings.md) and [first company checks](install.md#check-the-new-company). |

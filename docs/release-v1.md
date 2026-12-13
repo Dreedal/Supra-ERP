@@ -1,4 +1,26 @@
-# ERPForAll v1.0 release candidates
+# ERPForAll 1.0
+
+## Install 1.0.0
+
+Use the matching [GitHub release](https://github.com/IndoERP/ERPForAll/releases) and check
+the published checksums before running a binary. Use a separate database and installation
+directory when evaluating the release. Back up the database, filestore and configuration
+together before upgrading.
+
+| Package | Platform | Command from the release source |
+| --- | --- | --- |
+| Native server, addons and browser assets | Linux AMD64 or macOS ARM64 | `scripts/install.sh --binary --tag v1.0.0` |
+| Container with the same addons and assets | Linux AMD64 | `scripts/install.sh --docker --tag 1.0.0` |
+| Dockerfile | Linux AMD64 builder | `docker build --platform linux/amd64 -t erpforall:1.0.0 .` |
+
+Run the Docker build from the extracted source root. The standalone Dockerfile needs
+the complete build context. Each native archive contains `bin/erp`, `addons/`, `assets/`,
+`licenses/`, `SOURCE_REVISION` and `RELEASE_VERSION`. The macOS package targets Apple
+Silicon. It uses an ad hoc signature without Developer ID or notarization. The installer
+checks the platform and SHA-256 digest before extraction. Verify downloads in one directory
+with `sha256sum -c SHA256SUMS` on Linux or `shasum -a 256 -c SHA256SUMS` on macOS.
+
+## Candidate builds
 
 The maintainer advances the trusted `release/v1.0-rc` branch to an explicitly
 reviewed commit. Its push workflow automatically runs Agent Kit **normal**,

@@ -9,14 +9,14 @@
 
 <p align="center">Follow a sale from the first opportunity to the payment, receive goods against a purchase order, or close a retail shift and trace its journal entry. Teams share the same documents through role- and company-scoped views.</p>
 
-<p align="center"><strong><a href="#guided-setup">Guided setup</a> · <a href="#linux-binary">Install the Linux binary</a> · <a href="#docker">Run with Docker</a> · <a href="#source">Build from source</a></strong></p>
+<p align="center"><strong><a href="#guided-setup">Guided setup</a> · <a href="#native-binary">Install a binary</a> · <a href="#docker">Run with Docker</a> · <a href="#source">Build from source</a></strong></p>
 <p align="center"><a href="https://github.com/IndoERP/ERPForAll/releases">Releases</a> · <a href="https://indoerp.github.io/ERPForAll/en/">Documentation</a> · <a href="docs/README.md">Guide index</a> · <a href="#screenshot-gallery">Screenshots</a> · <a href="https://github.com/IndoERP/erpforall-portal">Customer portal</a></p>
 
 [![ERPForAll app launcher in dark mode](docs/showcase/current/workspace-dark.jpg)](docs/showcase/current/workspace-dark.jpg)
 
 ERPForAll is in early development. Use the demo to explore workflows and evaluate addons. The project is available under your choice of the MIT or Apache 2.0 license.
 
-**[v1.0.0-rc.3](https://github.com/IndoERP/ERPForAll/releases/tag/v1.0.0-rc.3)** includes Map, Period Grid and AI screen suggestions. The [setup wizard and database manager](docs/install.md#guided-setup-and-database-manager) run from `main` and can install the published image. For a reproducible install, [pin a release](docs/release-v1.md#install-rc3).
+**[Version 1.0](docs/release-v1.md)** brings the setup wizard, database manager, Report Designer and View Editor together with Map, Period Grid and AI screen suggestions. [GitHub Releases](https://github.com/IndoERP/ERPForAll/releases) lists the available packages and checksums.
 
 ## Get started
 
@@ -25,7 +25,7 @@ Set up a clean company or explore a demo. The default local workspace opens at *
 | Install with | Choose this when | What you need |
 | --- | --- | --- |
 | [Guided setup](#guided-setup) | Choose applications in the browser, start a company and manage separate local workspaces. | Checkout of `main`, Python 3.10+, Bash, curl and Docker Compose v2 with `linux/amd64` support |
-| [Linux binary](#linux-binary) | You want to run the published release on the host. The bundle includes the ERP server, addons and web client. | Linux x86_64 (Ubuntu 22.04 or compatible), Bash, Python 3, curl, and PostgreSQL 18+ or Docker |
+| [Native binary](#native-binary) | You want to run the published release on the host. The bundle includes the ERP server, addons and web client. | Linux x86_64 or macOS on Apple Silicon, Bash, Python 3, curl, and PostgreSQL 18+ or Docker |
 | [Docker](#docker) | You want the application and its database in containers. The public image is ready to pull. | Bash, curl and Docker with Compose v2 and `linux/amd64` support |
 | [Source](#source) | You want to change an addon, work on the framework or build a specific commit. | Linux x86_64 or Apple Silicon macOS, Rust via rustup, a C toolchain, and PostgreSQL 18+ or Docker |
 
@@ -47,9 +47,11 @@ Select **Install workspace**. The wizard starts the public Docker image, install
 
 [Setup and database manager guide](docs/install.md#guided-setup-and-database-manager) · [Preview the wizard](docs/showcase/current/guided-setup.png)
 
-### Linux binary
+<a id="linux-binary"></a>
 
-Download the two installer files into an empty directory and run them as your own user. The installer selects a published release, verifies the archive checksum and initializes the demo. No Rust or Node.js toolchain is required.
+### Native binary
+
+Download the two installer files into an empty directory and run them as your own user. The installer selects a release for Linux AMD64 or macOS ARM64, prefers stable versions, verifies the archive checksum and initializes the demo. No Rust or Node.js toolchain is required.
 
 ```sh
 mkdir -p erpforall-install && cd erpforall-install
@@ -58,7 +60,7 @@ curl -fsSLO "$scripts_url/install.sh" && curl -fsSLO "$scripts_url/fetch-release
   bash install.sh --binary
 ```
 
-To install a particular candidate, add `--tag TAG` using a tag from [GitHub Releases](https://github.com/IndoERP/ERPForAll/releases). With an existing PostgreSQL 18+ instance, pass `--pg-user USER` and its connection settings. [Binary installation and database options](docs/install.md#linux-binary)
+To install a particular version, add `--tag TAG` using a tag from [GitHub Releases](https://github.com/IndoERP/ERPForAll/releases). With an existing PostgreSQL 18+ instance, pass `--pg-user USER` and its connection settings. [Binary installation and database options](docs/install.md#native-binary)
 
 ### Docker
 
@@ -88,7 +90,7 @@ Use **Open ERP** in the wizard or open the local URL printed by your installer. 
 | Installation | Default password file |
 | --- | --- |
 | Guided setup | `~/.erpforall/manager/databases/<id>/instance/private/admin-password` |
-| Linux binary | `~/.erpforall/binary/private/admin-password` |
+| Native binary | `~/.erpforall/binary/private/admin-password` |
 | Docker script | `~/.erpforall/docker/private/admin-password` |
 | Source | `~/.erpforall/local/private/admin-password` |
 

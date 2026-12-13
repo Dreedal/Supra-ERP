@@ -3,7 +3,7 @@
 | Path | Artifact | Database |
 | --- | --- | --- |
 | [Guided setup](#guided-setup-and-database-manager) | Browser wizard using the published Docker image | Separate local PostgreSQL and attachment storage per workspace |
-| [Linux binary](#linux-binary) | Published Linux amd64 bundle with matching addons and browser assets | Local PostgreSQL 18+ or a PostgreSQL container |
+| [Native binary](#native-binary) | Linux AMD64 or macOS ARM64 bundle with matching addons and browser assets | Local PostgreSQL 18+ or a PostgreSQL container |
 | [Docker](docker-image.md) | Public `ghcr.io/indoerp/erpforall` runtime image | PostgreSQL 18 by default, or another major from 18 onward via `--pg-version` |
 | [Source installation](#source-installation) | Build the checkout with Cargo and the project's web toolchain | Local PostgreSQL 18+ or a PostgreSQL container |
 
@@ -91,17 +91,19 @@ scripts/install.sh --docker --state-dir "$HOME/.erpforall/sales" --without-demo 
 The initial data mode and module list are fixed for that state directory. Install additional modules
 using the application lifecycle commands after setup.
 
-## Linux binary
+<a id="linux-binary"></a>
 
-Use Linux x86_64 with Bash, Python 3.8 or newer and curl. Check the [release bundle](release-v1.md#install-rc3) against the target system’s glibc and libstdc++ versions. The Docker image includes its own runtime libraries. Supply an existing PostgreSQL 18 or later server and its `psql` client, or let the installer start PostgreSQL through Docker. For macOS, use the Docker image with amd64 support or the native source build on Apple Silicon.
+## Native binary
 
-From a checkout, run the following command. For an installation without a checkout, download the two scripts as shown in the [quick start](../README.md#linux-binary).
+Use Linux x86_64 or Apple Silicon macOS with Bash, Python 3.8 or newer and curl. On Linux, check the [release bundle](release-v1.md) against the target system’s glibc and libstdc++ versions. The Docker image includes its own runtime libraries. Supply an existing PostgreSQL 18 or later server and its `psql` client, or let the installer start PostgreSQL through Docker. The macOS binary is ad hoc signed and has no Apple notarization. For a local build, use the source installer.
+
+From a checkout, run the following command. For an installation without a checkout, download the two scripts as shown in the [quick start](../README.md#native-binary).
 
 ```sh
 scripts/install.sh --binary
 ```
 
-The downloader verifies the native archive against the published SHA-256 checksum before installing it under `~/.erpforall/binary/release/`. The application, addons and web assets stay together. A subsequent run reuses the installed release. To pin the first install, pass `--tag` with a public release tag such as `v1.0.0-rc.3`. For an existing installation, follow the [upgrade procedure](deployment.md#upgrades) before changing application versions.
+The downloader verifies the native archive against the published SHA-256 checksum before installing it under `~/.erpforall/binary/release/`. The application, addons and web assets stay together. A subsequent run reuses the installed release. To pin the first install, pass `--tag` with a public release tag such as `v1.0.0`. For an existing installation, follow the [upgrade procedure](deployment.md#upgrades) before changing application versions.
 
 | Common option | Example |
 | --- | --- |

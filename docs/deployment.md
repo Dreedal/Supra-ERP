@@ -4,11 +4,11 @@ This guide covers a single-node deployment on Linux: a release build, the databa
 reverse proxy, upgrades, backups and rollback. Read the [installation guide](install.md) first; this one assumes
 its steps and only adds what a long-running server needs.
 
-ERPForAll is in early development and has no stable release yet. Treat every deployment as a test installation,
+Evaluate each release in an isolated environment first,
 keep backups, and rehearse each upgrade on a copy of the database. Each command below was checked against the `erp`
 source and `erp --help`; the places where a step was **run** on a test machine or **not run** are marked.
 
-For a local evaluation, choose [Guided setup](install.md#guided-setup-and-database-manager), the [Linux bundle](install.md#linux-binary) or the [published Docker image](docker-image.md). Keep the setup manager on loopback. It manages only its own Docker workspaces. Use the [server backup procedure](#backups-and-rollback) for a shared deployment.
+For a local evaluation, choose [Guided setup](install.md#guided-setup-and-database-manager), the [native bundle](install.md#native-binary) or the [published Docker image](docker-image.md). Keep the setup manager on loopback. It manages only its own Docker workspaces. Use the [server backup procedure](#backups-and-rollback) for a shared deployment.
 
 ## Build a release
 
