@@ -62,7 +62,7 @@ To install a particular version, add `--tag TAG` using a tag from [GitHub Releas
 
 ### Docker
 
-The installer pulls the ERPForAll image from GHCR and starts it alongside your selected PostgreSQL version (18 by default). The default demo includes Contacts. For a fresh company, use [`--modules` and `--without-demo`](docs/docker-image.md#choose-the-initial-apps). The database and configuration persist across restarts.
+On a fresh install, the installer pulls ERPForAll 1.0.0 from GHCR and starts it alongside your selected PostgreSQL version (18 by default). The default demo includes Contacts. For a fresh company, use [`--modules` and `--without-demo`](docs/docker-image.md#choose-the-initial-apps). The database and configuration persist across restarts.
 
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/IndoERP/ERPForAll/main/scripts/install-docker.sh &&
