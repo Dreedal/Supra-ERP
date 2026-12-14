@@ -16,7 +16,7 @@ spec_ids: []
 
 # Multistage Approval Workflows and Activity Inbox
 
-Open the activity clock and choose **My approvals**. Start on the document when you need its lines, attachments or accounting details. Both entry points use the same request. Administrators manage revisions in **Settings → Approval Workflows**.
+Click the clock icon (**Activities**) and choose **My approvals**. Start on the document when you need its lines, attachments or accounting details. Both entry points use the same request. Administrators manage revisions in **Settings → Approval Workflows**.
 
 <a id="roles-and-access"></a>
 ## Enable reviews where people work
@@ -43,12 +43,14 @@ For a configurable route, open **Settings → Approval Workflows → New**. Choo
 - **Document workflow** binds the decision to one version of one document. A qualified signature can satisfy the equivalent business requirement. Staff finish a reviewed confirmation or posting from the original document.
 - **Workflow plus mandatory native review** adds the mandatory manager step when the order requires it. Acknowledge the extra review explicitly. Allow a separate reviewer for each signature and reserve one of the 16 steps for the additional control.
 
+<a id="purchase-threshold"></a>
 ### Example with a purchase threshold
 
 Suppose the company requires a Purchase Manager at IDR 50 million. For a buyer confirming an IDR 100 million RFQ, choose `purchase.order` and `button_confirm`, **Document workflow**, then Purchase Manager followed by Finance. Restrict the first step to qualified Purchase Managers. The buyer confirms, Purchasing signs once, Finance signs once and the buyer confirms the reviewed order. No third signature is due. The buyer retains their original rights. If a separate manager review is required, choose the additional mode and provide another qualified manager.
 
 For quotations use `sale.order` and `action_confirm`. The discount measure uses the greater of the highest line discount and the effective order discount. A matching quotation needs internal authorization before the customer can sign it.
 
+<a id="customer-credit-notes"></a>
 ### Example with customer credit notes
 
 For an IDR company, choose `account.move`, `action_post` and **Document workflow**. Set **Applies when** to **Document type** equals **Customer Credit Note**. Edit the review steps as follows.
@@ -65,6 +67,7 @@ Accounting compares the positive magnitude using its conversion for the final po
 
 Use AND and OR groups in the condition editor. Blank means always. All three integrations support document amount, currency ID and partner ID. Purchase and Accounting also support company amount. Accounting adds document type, company currency ID and journal ID. Compare amounts using equality, inequality or ordering. Compare identifiers and document types using equality or inequality. Enter a currency condition alongside any threshold expressed in document currency. Unsupported fields, invalid values or a match with no applicable steps block the operation.
 
+<a id="requester-authority"></a>
 ### Decide what the requester can cover
 
 | Requester authority | What happens when Finance initiates a Purchasing → Finance → Director workflow |
@@ -97,4 +100,4 @@ Inventory adjustments require an Accounting Manager other than the preparer. A l
 
 Check the active company, the business integration, reviewer membership, access to the source and the remaining steps. Each required signature needs a distinct eligible person. If a policy overlaps another route, narrow its selector or replace it after finishing pending work. Check the source before retrying a payment or posting. A blocked automatic posting leaves its parent operation incomplete.
 
-See [employee expenses](../expenses.md) and the [integration checklist](../approval-integrations.md).
+See [employee expenses](https://github.com/IndoERP/ERPForAll/blob/main/docs/expenses.md) and the [integration checklist](https://github.com/IndoERP/ERPForAll/blob/main/docs/approval-integrations.md).
