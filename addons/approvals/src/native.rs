@@ -127,40 +127,30 @@ fn adapter(model: &str) -> Result<&'static Adapter> {
         .ok_or_else(|| Error::validation("This business action has no shared inbox adapter."))
 }
 
-// Actions that opt into document review without using the generic fixed-stage
-// handler. These names are contracts only. No business addon is linked here.
-const DOCUMENT_ACTIONS: &[(&str, &str, &[&str])] = &[
-    ("hr.expense", "", &["action_submit", "action_approve"]),
-    ("hr.leave.request", "", &["action_submit", "action_approve"]),
-    (
-        "hr.expense.settlement",
-        "hr_expense.reimbursement_review",
-        &["action_post", "action_approve"],
-    ),
-    (
-        "account.budget",
-        "account_approvals.budget_review",
-        &["action_budget_confirm", "action_budget_validate"],
-    ),
-    (
-        "account.budget.amendment",
-        "account_approvals.budget_review",
-        &["action_submit", "action_approve"],
-    ),
-    (
-        "purchase.request",
-        "purchase_approvals.review_requests",
-        &["action_submit", "action_approve"],
-    ),
-];
+/// Protected operations for a source that implements its own document callback.
+/// Register one entry per model in the addon that owns the integration.
+pub struct DocumentActions {
+    pub model: &'static str,
+    /// An empty key means the review is mandatory whenever the addon is installed.
+    pub setting: &'static str,
+    pub methods: &'static [&'static str],
+}
+
+/// Contributions from linked business addons, including out-of-tree extensions.
+#[erp_sdk::__private::linkme::distributed_slice]
+#[linkme(crate = erp_sdk::__private::linkme)]
+pub static DOCUMENT_ACTIONS: [DocumentActions];
 
 fn protected_actions() -> impl Iterator<Item = (&'static str, &'static str, &'static [&'static str])>
 {
-    DOCUMENT_ACTIONS.iter().copied().chain(
-        ADAPTERS
-            .iter()
-            .map(|a| (a.model, a.key, std::slice::from_ref(&a.action))),
-    )
+    DOCUMENT_ACTIONS
+        .iter()
+        .map(|a| (a.model, a.setting, a.methods))
+        .chain(
+            ADAPTERS
+                .iter()
+                .map(|a| (a.model, a.key, std::slice::from_ref(&a.action))),
+        )
 }
 
 // Check both activation orders. Installing an addon alone never rewrites a previous policy.
@@ -201,9 +191,15 @@ pub(crate) async fn check_operation_policy(tx: &mut Transaction, env: &Env, id: 
 /// # Errors
 /// Returns a validation error on an overlapping approval or denial, or propagates database errors.
 pub async fn ensure_no_overlap(tx: &mut Transaction, model: &str, company: i64) -> Result<()> {
-    let (_, _, actions) = protected_actions()
-        .find(|(target, _, _)| *target == model)
+    let mut matches = protected_actions().filter(|(target, _, _)| *target == model);
+    let (_, _, actions) = matches
+        .next()
         .ok_or_else(|| Error::validation("Register the protected document actions first."))?;
+    if actions.is_empty() || matches.next().is_some() {
+        return Err(Error::validation(format!(
+            "Register one nonempty set of protected actions for {model}."
+        )));
+    }
     let conflict = tx
         .query(
             "SELECT FROM ir_approval_policy WHERE active AND principal_kind='user'
