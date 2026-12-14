@@ -126,7 +126,7 @@ describe("Activity menu client", () => {
     const inbox = () => handle.node.querySelector<HTMLButtonElement>('[data-focus-key="notifications"]')!;
     await vi.waitFor(() => expect(badge(handle.node)?.textContent).toBe("4"));
     expect(inbox().getAttribute("aria-label")).toBe("Notifications, 5 unread");
-    expect(approval().getAttribute("aria-label")).toBe("Approvals, 2 to review");
+    expect(approval().getAttribute("aria-label")).toBe("My approvals, 2 to review");
     expect(trigger(handle.node).getAttribute("aria-label")).toContain("5 unread notifications");
     expect(call).toHaveBeenCalledWith("ir.approval.request", "erp_queue", {
       scope: "review", offset: 0, limit: 0, context: { lang: "en_US" },
@@ -168,7 +168,7 @@ describe("Activity menu client", () => {
     const handle = activitySystrayItem.render!(env);
     container.append(handle.node);
     const panel = handle.node.querySelector(".activity-menu-dropdown")!;
-    await vi.waitFor(() => expect(panel.textContent).toContain("Approvals could not be loaded."));
+    await vi.waitFor(() => expect(panel.textContent).toContain("My approvals could not be loaded."));
     expect(panel.textContent).not.toContain("Scheduled activities");
     expect(reported).toEqual([]);
     panel.querySelector<HTMLButtonElement>('[data-focus-key="approvals"]')!.click();

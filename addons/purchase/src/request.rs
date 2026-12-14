@@ -180,23 +180,9 @@ impl PurchaseRequest {
         this: &RecordSet<PurchaseRequest>,
         tx: &mut Transaction,
     ) -> Result<Value> {
-        require_manager(tx, this.env()).await?;
         let start = tx.notices().len();
-        transition(tx, this.as_records(), &["submitted"], "approved").await?;
-        let mut alerts = tx.notices()[start..]
-            .iter()
-            .filter(|n| n.target() == "account.budget" && n.kind() == erp_sdk::NoticeKind::Other);
-        let Some(first) = alerts.next() else {
-            return Ok(Value::False);
-        };
-        let mut message: String = first.message().chars().take(700).collect();
-        let more = alerts.count();
-        if more != 0 {
-            message.push_str(&format!(" (+{more} more; see the budget ledger.)"));
-        }
-        Ok(Value::Json(Arc::new(
-            json!({"type":"ir.actions.client", "tag":"display_notification", "params":{"title":"Purchase request approved", "message":message, "type":"warning"}}),
-        )))
+        apply_review(tx, this.as_records(), true).await?;
+        Ok(approval_notice(tx, start))
     }
     #[method]
     #[rpc(effect = write)]
@@ -317,6 +303,43 @@ impl PurchaseRequest {
 pub(super) fn form_action(model: &str, id: i64, title: &str) -> Value {
     Value::Json(Arc::new(
         json!({"type":"ir.actions.act_window", "name":title, "target":"current", "res_model":model,"res_id":id, "views":[[false,"form"]]}),
+    ))
+}
+
+/// Apply the native manager decision, including all budget and commitment checks.
+///
+/// # Errors
+///
+/// Rejects non-managers, stale submissions, or a failed reservation.
+pub async fn apply_review(tx: &mut Transaction, records: &Records, approved: bool) -> Result<()> {
+    require_manager(tx, records.env()).await?;
+    transition(
+        tx,
+        records,
+        &["submitted"],
+        if approved { "approved" } else { "draft" },
+    )
+    .await
+}
+
+/// Report any budget warnings raised while approving submitted requests.
+#[must_use]
+pub fn approval_notice(tx: &Transaction, start: usize) -> Value {
+    let mut alerts = tx
+        .notices()
+        .iter()
+        .skip(start)
+        .filter(|n| n.target() == "account.budget" && n.kind() == erp_sdk::NoticeKind::Other);
+    let Some(first) = alerts.next() else {
+        return Value::False;
+    };
+    let mut message: String = first.message().chars().take(700).collect();
+    let more = alerts.count();
+    if more != 0 {
+        message.push_str(&format!(" (+{more} more; see the budget ledger.)"));
+    }
+    Value::Json(Arc::new(
+        json!({"type":"ir.actions.client", "tag":"display_notification", "params":{"title":"Purchase request approved", "message":message, "type":"warning"}}),
     ))
 }
 

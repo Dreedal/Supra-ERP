@@ -1824,7 +1824,11 @@ pub(crate) async fn sync_orders(
 
 /// `total` in `currency` expressed in the currency of `company` at the deadline's date (today
 /// without one), with the rates of that company (BUG-132).
-pub(crate) async fn in_company_currency(
+///
+/// # Errors
+///
+/// Propagates currency access, calendar or conversion errors.
+pub async fn in_company_currency(
     tx: &mut Transaction,
     env: &Env,
     total: Decimal,

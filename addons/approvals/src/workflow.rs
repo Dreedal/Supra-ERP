@@ -26,10 +26,21 @@ const FIELDS: &[&str] = &[
     "model_id",
     "model",
     "method",
+    "review_mode",
+    "applies_when",
+    "requester_authority",
+    "acknowledge_extra",
     "policy_id",
     "replaces_policy_id",
 ];
-const STEP_FIELDS: &[&str] = &["name", "sequence", "user_ids", "group_ids"];
+const STEP_FIELDS: &[&str] = &[
+    "name",
+    "sequence",
+    "user_ids",
+    "group_ids",
+    "include_when",
+    "covers",
+];
 
 #[model(
     name = "approval.workflow",
@@ -64,6 +75,24 @@ pub struct ApprovalWorkflow {
     pub model: Option<Arc<str>>,
     #[field(char)]
     pub method: Option<Arc<str>>,
+    #[field(selection,default="native",string="Review mode",selection=[
+        ("native","Operation policy (keep native review)"),
+        ("workflow","Document workflow"),
+        ("additional","Workflow plus mandatory native review")
+    ])]
+    pub review_mode: Option<Arc<str>>,
+    #[field(selection,default="independent",string="Requester authority",selection=[
+        ("independent","Require independent approval"),("own","Skip own approval steps"),
+        ("through","Skip through authorized level")
+    ])]
+    pub requester_authority: Option<Arc<str>>,
+    #[field(text, string = "Applies when")]
+    pub applies_when: Option<Arc<str>>,
+    #[field(
+        boolean,
+        string = "I confirm the additional review, including any repeated roles"
+    )]
+    pub acknowledge_extra: bool,
     #[field(
         many2one,
         comodel = "ir.approval.policy",
@@ -109,6 +138,10 @@ pub struct ApprovalWorkflowStep {
     pub workflow_id: Option<RecId>,
     #[field(integer, default = 10)]
     pub sequence: i32,
+    #[field(text, string = "Include step when")]
+    pub include_when: Option<Arc<str>>,
+    #[field(char, string = "Covers earlier steps")]
+    pub covers: Option<Arc<str>>,
     #[field(char)]
     pub name: Option<Arc<str>>,
     #[field(
@@ -447,6 +480,14 @@ impl ApprovalWorkflow {
         for step in steps(tx, record).await? {
             configured.push(Value::Map(Arc::new(ValueMap::from_iter([
                 (
+                    "include_when".into(),
+                    step.get("include_when").cloned().unwrap_or(Value::False),
+                ),
+                (
+                    "covers".into(),
+                    step.get("covers").cloned().unwrap_or(Value::False),
+                ),
+                (
                     "name".to_owned(),
                     step.get("name").cloned().unwrap_or(Value::False),
                 ),
@@ -462,6 +503,13 @@ impl ApprovalWorkflow {
         }
         let value = |key: &str| row.get(key).cloned().unwrap_or(Value::False);
         let workflow = Value::Map(Arc::new(ValueMap::from_iter([
+            ("review_mode".to_owned(), value("review_mode")),
+            (
+                "requester_authority".to_owned(),
+                value("requester_authority"),
+            ),
+            ("applies_when".to_owned(), value("applies_when")),
+            ("acknowledge_extra".to_owned(), value("acknowledge_extra")),
             ("name".to_owned(), value("name")),
             ("principal_kind".to_owned(), value("principal_kind")),
             ("effect".to_owned(), value("effect")),
@@ -503,15 +551,25 @@ impl ApprovalWorkflow {
         };
         let mut commands = Vec::new();
         for (index, step) in steps(tx, record).await?.into_iter().enumerate() {
-            commands.push(Command::create(step_values(
-                text(&step, "name"),
-                sequence(index)?,
-                refs(&step, "user_ids")?,
-                refs(&step, "group_ids")?,
-            )));
+            commands.push(Command::create(
+                step_values(
+                    text(&step, "name"),
+                    sequence(index)?,
+                    refs(&step, "user_ids")?,
+                    refs(&step, "group_ids")?,
+                )
+                .set_cell("include_when", text_cell(text(&step, "include_when")))
+                .set_cell("covers", text_cell(text(&step, "covers"))),
+            ));
         }
         let draft = RawVals::new()
             .set_cell("name", text_cell(text(&source, "name")))
+            .set_cell("review_mode", text_cell(text(&source, "review_mode")))
+            .set_cell(
+                "requester_authority",
+                text_cell(text(&source, "requester_authority")),
+            )
+            .set_cell("applies_when", text_cell(text(&source, "applies_when")))
             .set_cell("state", Cell::Str(Arc::from(DRAFT)))
             .set_cell("company_id", id_cell(record_id(&source, "company_id")))
             .set_cell("principal_kind", text_cell(text(&source, "principal_kind")))

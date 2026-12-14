@@ -10,6 +10,8 @@ publish.workspace = true
 
 [dev-dependencies]
 erp-addon-account.workspace = true
+erp-addon-account-approvals.workspace = true
+erp-addon-approvals.workspace = true
 erp-addon-account-deferral-scheduler.workspace = true
 erp-addon-account-dividend.workspace = true
 erp-addon-account-reporting.workspace = true

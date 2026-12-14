@@ -19,7 +19,7 @@ pub(super) fn summary() -> String {
     'id', r.id, 'model', r.target_model, 'method', r.target_method,
     'requester_id', r.requester_id,
     'requester_name', coalesce(nullif(u.name, ''), 'User #' || r.requester_id),
-    'policy_name', p.name, 'companies', r.companies,
+    'policy_name', p.name, 'revision_id', p.id, 'companies', r.companies,
     'current_step', r.current_step, 'step_count', greatest(1, jsonb_array_length(nullif(p.review_steps,'null'))),
     'current_step_name', coalesce(p.review_steps -> (r.current_step - 1) ->> 'name', p.name),
     'expires_at', to_char({EXPIRY} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')

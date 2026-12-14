@@ -251,7 +251,7 @@ pub async fn refresh(
     }
     Ok(())
 }
-async fn invalidate(tx: &mut Transaction) -> Result<()> {
+pub(crate) async fn invalidate(tx: &mut Transaction) -> Result<()> {
     for model in [
         "approval.request.view",
         "approval.request.scope",
@@ -413,7 +413,7 @@ pub(crate) async fn decide_request(
         source.lock_for_update(tx, true).await?;
         let rows = tx.query(
             "SELECT current_step,state,document_company_id,jsonb_array_length(document_stages),
-                    payload,requester_id,document_owner_id,document_submitter_id
+                    payload,requester_id,document_owner_id,document_submitter_id,document_policy_id,skipped_steps
                FROM ir_approval_request WHERE id=$1 AND target_model=$2 AND document_id=$3 FOR UPDATE",
             &[&id, &model, &document],
         ).await?;
@@ -463,13 +463,23 @@ pub(crate) async fn decide_request(
                 return Err(Error::access("This stage belongs to another reviewer."));
             }
         }
-        source.call::<_, ()>(tx, "_approval_apply", (i64::from(step), approve, reason.to_owned())).await?;
-        let next_state = match (approve, step == stage_count) {
+        let revision:Option<i64>=request.try_get(8).map_err(db)?;
+        let skipped:Option<Json>=request.try_get(9).map_err(db)?;
+        if let Some(policy)=revision {
+            if system || tx.query("SELECT 1 FROM ir_approval_policy WHERE id=$1 AND active AND company_id=$2 FOR SHARE",&[&policy,&company]).await?.is_empty(){
+                return Err(Error::access("The document workflow is no longer available."));
+            }
+        }else{
+            crate::native::ensure_no_overlap(tx,model,company).await?;
+            source.call::<_, ()>(tx, "_approval_apply", (i64::from(step), approve, reason.to_owned())).await?;
+        }
+        let next=(step+1..=stage_count).find(|n|skipped.as_ref().and_then(|s|s.get(n.to_string())).is_none());
+        let next_state = match (approve, next.is_none()) {
             (false, _) => "denied",
             (true, true) => "approved",
             (true, false) => "pending",
         };
-        let next_step = if next_state == "pending" { step + 1 } else { step };
+        let next_step = if next_state == "pending" { next.unwrap_or(step) } else { step };
         let decider = (next_state != "pending").then_some(actor);
         tx.execute(
             "UPDATE ir_approval_request SET state=$2,current_step=$3,decider_id=$4 WHERE id=$1",

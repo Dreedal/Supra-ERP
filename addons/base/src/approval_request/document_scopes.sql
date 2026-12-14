@@ -6,6 +6,7 @@ business_current AS (
     FROM ir_approval_request WHERE document_id IS NOT NULL
 ), business_groups(id,gid) AS (
     SELECT id,(stage->>'group')::bigint FROM business_current WHERE stage->>'group' IS NOT NULL
+    UNION SELECT id,jsonb_array_elements_text(stage->'group_ids')::bigint FROM business_current
     UNION SELECT g.id,i.gid FROM business_groups g JOIN res_groups_implied_rel i ON i.hid=g.gid
 ), business_grants AS (
     SELECT id,company,document_owner_id AS uid,true AS mine,false AS pending,false AS signed FROM business_current
@@ -15,7 +16,7 @@ business_current AS (
        JOIN ir_approval_decision d ON d.request_id=c.id
     UNION ALL SELECT c.id,c.company,u.id,false,true,false FROM business_current c
        JOIN res_users u ON u.active AND NOT u.share AND u.id IS DISTINCT FROM c.requester_id AND u.id IS DISTINCT FROM c.document_owner_id AND u.id IS DISTINCT FROM c.document_submitter_id
-         AND (u.id=(c.stage->>'user')::bigint OR EXISTS(
+         AND (u.id=(c.stage->>'user')::bigint OR (c.stage->'user_ids') @> to_jsonb(u.id) OR EXISTS(
            SELECT FROM business_groups g JOIN res_groups_users_rel rel ON rel.gid=g.gid
              WHERE g.id=c.id AND rel.uid=u.id))
        WHERE c.state='pending' AND NOT EXISTS(SELECT FROM ir_approval_decision d WHERE d.request_id=c.id AND d.reviewer_id=u.id)

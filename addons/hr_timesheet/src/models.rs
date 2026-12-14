@@ -3,6 +3,14 @@ use erp_sdk::prelude::*;
 
 #[model(name="hr.timesheet.week", description="Weekly Timesheet",order="week_start desc, employee_id", company_access=direct(field="company_id", branch="exact", empty="deny"),constraints=[("_employee_week","UNIQUE(employee_id,week_start)","An employee already has a timesheet for this week.")])]
 pub struct Week {
+    #[field(
+        boolean,
+        compute = "_approval_visible",
+        compute_sudo = false,
+        copy = false,
+        readonly
+    )]
+    pub approval_visible: bool,
     #[field(char, required, string = "Week")]
     pub name: Option<Arc<str>>,
     #[field(date, required, index = true, string = "Week beginning")]

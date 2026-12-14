@@ -22,6 +22,7 @@ mod profile;
 mod publication;
 mod receipt;
 mod reconciliation;
+mod reviews;
 mod stock_report;
 mod trade_match;
 mod worksheet;

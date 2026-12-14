@@ -590,6 +590,22 @@ impl PurchaseOrder {
         }
         let allowed: Vec<bool> = orders.call(tx, "_approval_allowed", ()).await?;
         let (approve, wait) = split(&heads, &allowed)?;
+        orders
+            .call(tx, "_route_confirmation", (approve, wait))
+            .await
+    }
+
+    /// Called with locked, validated RFQs and the current native approval decision.
+    /// An optional document workflow can defer confirmation here. It never changes
+    /// `_approval_allowed` for subsequent line edits or gives the buyer new rights.
+    #[method]
+    async fn _route_confirmation(
+        this: &RecordSet<PurchaseOrder>,
+        tx: &mut Transaction,
+        approve: Vec<i64>,
+        wait: Vec<i64>,
+    ) -> Result<()> {
+        let orders = this.as_records();
         if !wait.is_empty() {
             orders
                 .browse(wait)?

@@ -251,11 +251,19 @@
     <field name="arch" type="xml">
       <form string="Payments and cash returns">
         <header>
-          <button name="action_post" type="object" string="Post and reconcile" groups="account.group_account_user" class="btn-primary" invisible="state != 'draft'" />
+          <button name="action_post" type="object" string="Post and reconcile" groups="account.group_account_user" class="btn-primary" invisible="state != 'draft' or (review_enabled and expense_id)" />
+          <button name="action_post" type="object" string="Submit reimbursement" groups="account.group_account_user" class="btn-primary" invisible="state != 'draft' or not review_enabled or not expense_id" />
+          <button name="action_approve" type="object" string="Approve and reconcile" groups="account.group_account_manager" class="btn-primary" invisible="state != 'submitted' or not may_review" />
+          <button name="action_withdraw" type="object" string="Withdraw review" groups="account.group_account_user" invisible="state != 'submitted' or not may_withdraw" />
+          <button name="action_approval_history" type="object" string="Approval history" invisible="not approval_visible" />
           <button name="action_reverse" type="object" string="Reverse transaction" groups="account.group_account_user" invisible="state != 'posted'" />
           <field name="state" widget="statusbar" />
         </header>
         <sheet>
+          <field name="approval_visible" invisible="1" />
+          <field name="may_review" invisible="1" />
+          <field name="may_withdraw" invisible="1" />
+          <field name="review_enabled" invisible="1" />
           <group>
             <field name="name" readonly="state != 'draft'" />
             <field name="company_id" readonly="state != 'draft'" />

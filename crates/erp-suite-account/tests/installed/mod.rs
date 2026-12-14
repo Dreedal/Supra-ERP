@@ -32,7 +32,7 @@ fn addons_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../addons")
 }
 
-fn system(pool: erp_testkit::deadpool_postgres::Pool) -> ModuleSystem {
+pub(super) fn system(pool: erp_testkit::deadpool_postgres::Pool) -> ModuleSystem {
     let mut index = AddonIndex::new(true);
     index.add_dev_path(addons_dir().canonicalize().unwrap());
     let identities = index
@@ -58,6 +58,8 @@ fn system(pool: erp_testkit::deadpool_postgres::Pool) -> ModuleSystem {
             &erp_addon_product::ADDON,
             &erp_addon_analytic::ADDON,
             &erp_addon_account::ADDON,
+            &erp_addon_approvals::ADDON,
+            &erp_addon_account_approvals::ADDON,
             &erp_addon_account_deferral_scheduler::ADDON,
             &erp_addon_reporting::ADDON,
             &erp_addon_account_dividend::ADDON,

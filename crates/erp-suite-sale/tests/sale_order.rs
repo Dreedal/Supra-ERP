@@ -48,6 +48,9 @@ mod portal;
 #[path = "sale_order/screens.rs"]
 mod screens;
 
+#[path = "sale_order/purchase_approvals.rs"]
+mod purchase_approvals;
+
 #[path = "sale_order/delivery.rs"]
 mod delivery;
 
@@ -108,6 +111,12 @@ fn system_for_pool(pool: erp_testkit::deadpool_postgres::Pool, stock: bool) -> M
                 &erp_addon_sales_team::ADDON,
                 &erp_addon_sale::ADDON,
                 &erp_addon_sale_stock::ADDON,
+                &erp_addon_purchase::ADDON,
+                &erp_addon_purchase_stock::ADDON,
+                &erp_addon_purchase_mail::ADDON,
+                &erp_addon_approvals::ADDON,
+                &erp_addon_purchase_approvals::ADDON,
+                &erp_addon_sale_approvals::ADDON,
             ])
             .require_sql_objects([
                 &erp_addon_account::reconcile::history_guard::MANIFEST,

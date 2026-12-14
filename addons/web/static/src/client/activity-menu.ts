@@ -476,7 +476,7 @@ export function renderActivityMenu(env: ActivityMenuEnvironment, initial?: Activ
       body.append(section);
     }
     if (openApprovals && approvalState.kind !== "unavailable") {
-      paintSummary("approvals", "Approvals", "badge-check", approvalState, value => `${value} to review`,
+      paintSummary("approvals", "My approvals", "badge-check", approvalState, value => `${value} to review`,
         () => openDestination("approvals", openApprovals), () => { void refreshApprovals(); });
     }
     if (notifications && notificationState.kind !== "unavailable") {

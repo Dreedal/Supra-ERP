@@ -20,6 +20,7 @@ mod approvals;
 mod history;
 mod models;
 mod move_guard;
+mod reimbursements;
 mod workflow;
 pub use models::{Advance, Category, Expense, Settlement, Split};
 erp_sdk::model_ref!(pub MailThread = "mail.thread");

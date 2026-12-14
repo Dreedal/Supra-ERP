@@ -118,6 +118,12 @@ fn group_toggles() -> Result<Vec<PanelItemDecl>> {
 
 const MODULES: &[(&str, &str, &str, &str)] = &[
     (
+        "purchase.module_approvals",
+        "Enable approvals",
+        "Orders",
+        "purchase_approvals",
+    ),
+    (
         "purchase.module_three_way_match",
         "Three-way bill matching",
         "Invoicing",
@@ -536,7 +542,7 @@ mod tests {
     fn module_toggles_declare_existing_addons_for_administrators() {
         use erp_sdk::settings::PanelItemKind;
         let items = panel_items().unwrap();
-        assert_eq!(items.len(), 7);
+        assert_eq!(items.len(), 8);
         let mut keys = std::collections::BTreeSet::new();
         for item in &items {
             assert!(keys.insert(item.key()), "duplicate key {}", item.key());
@@ -586,6 +592,15 @@ mod tests {
         assert_eq!(
             toggles,
             [
+                (
+                    "purchase.module_approvals",
+                    "Orders",
+                    "Enable approvals",
+                    "purchase_approvals",
+                    vec!["base.group_system".to_string()],
+                    None,
+                    200,
+                ),
                 (
                     "purchase.module_three_way_match",
                     "Invoicing",

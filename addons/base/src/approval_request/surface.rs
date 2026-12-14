@@ -38,11 +38,12 @@ fn request_sql() -> String {
          {expiry} AT TIME ZONE 'UTC' AS expires_at,r.payload AS payload_sha256,r.operation AS execution_receipt,false AS is_document, NULL::text AS submitter_name
      FROM ir_approval_request r JOIN res_users u ON u.id=r.requester_id JOIN ir_approval_policy p ON p.id=r.revision_id
      UNION ALL SELECT r.id,r.document_title,r.state,r.target_model,r.target_method,
-        coalesce(u.name,'Unassigned'),coalesce(m.name,r.target_model),
+        coalesce(u.name,'Unassigned'),coalesce(p.name || ' (#' || p.id || ')',m.name,r.target_model),
         r.current_step,jsonb_array_length(r.document_stages),r.document_stages->(r.current_step-1)->>'name',
-        NULL::timestamp,r.payload,NULL::text,true,CASE WHEN submitted.id IS DISTINCT FROM u.id THEN submitted.name END
+        NULL::timestamp,r.payload,r.operation,true,CASE WHEN submitted.id IS DISTINCT FROM u.id THEN submitted.name END
      FROM ir_approval_request r LEFT JOIN res_users u ON u.id=r.requester_id
      LEFT JOIN res_users submitted ON submitted.id=r.document_submitter_id
+     LEFT JOIN ir_approval_policy p ON p.id=r.document_policy_id
      LEFT JOIN ir_model m ON m.model=r.target_model WHERE r.document_id IS NOT NULL",
         live = super::queue::LIVE, expiry = super::queue::EXPIRY)
 }
@@ -63,21 +64,27 @@ fn stage_sql() -> String {
         SELECT r.id AS request_id,n.position,coalesce(p.review_steps -> (n.position-1) ->> 'name',p.name) AS name,
           coalesce(d.reviewer_id, CASE WHEN r.current_step=n.position AND greatest(0,jsonb_array_length(nullif(p.review_steps,'null')))=0
                    THEN r.decider_id END) AS signer,
-          CASE WHEN d.id IS NOT NULL THEN CASE WHEN d.approved THEN 'approved' ELSE 'denied' END
+          CASE WHEN r.skipped_steps->>(n.position::text) IS NOT NULL THEN 'skipped'
+               WHEN d.id IS NOT NULL THEN CASE WHEN d.approved THEN 'approved' ELSE 'denied' END
                WHEN r.decider_id IS NOT NULL AND r.current_step=n.position THEN CASE WHEN r.state='denied' THEN 'denied' ELSE 'approved' END
                WHEN n.position<>r.current_step THEN 'waiting'
-               WHEN NOT {live} THEN 'expired' ELSE 'pending' END AS state,d.decided_at
+               WHEN NOT {live} THEN 'expired' ELSE 'pending' END AS state,
+          CASE WHEN r.skipped_steps->>(n.position::text) IS NOT NULL THEN r.skipped_at ELSE d.decided_at END AS decided_at,
+          (r.skipped_steps->>(n.position::text)) || ' · revision #' || p.id || ' · requester #' || r.requester_id AS reason
         FROM ir_approval_request r JOIN ir_approval_policy p ON p.id=r.revision_id
         CROSS JOIN LATERAL generate_series(1,greatest(1,jsonb_array_length(nullif(p.review_steps,'null')))) n(position)
         LEFT JOIN ir_approval_decision d ON d.request_id=r.id AND d.position=n.position
      )
      SELECT (s.request_id-1)*16+s.position AS id,s.request_id,s.position,s.name,s.state,
-            coalesce(nullif(u.name,''),'User #' || u.id) AS decider_name,s.decided_at AT TIME ZONE 'UTC' AS decided_at, NULL::text AS reason
+            coalesce(nullif(u.name,''),'User #' || u.id) AS decider_name,s.decided_at AT TIME ZONE 'UTC' AS decided_at, s.reason
      FROM stages s LEFT JOIN res_users u ON u.id=s.signer
      UNION ALL SELECT (r.id-1)*16+n.step,r.id,n.step,r.document_stages->(n.step-1)->>'name',
-        CASE WHEN d.approved THEN 'approved' WHEN d.approved=false THEN 'denied' WHEN r.state='cancelled' THEN 'cancelled'
+        CASE WHEN r.skipped_steps->>(n.step::text) IS NOT NULL THEN 'skipped'
+          WHEN d.approved THEN 'approved' WHEN d.approved=false THEN 'denied' WHEN r.state='cancelled' THEN 'cancelled'
           WHEN r.state='pending' AND n.step=r.current_step THEN 'pending' ELSE 'waiting' END,
-        u.name,d.decided_at AT TIME ZONE 'UTC',coalesce(d.reason,CASE WHEN r.state='cancelled' AND n.step=r.current_step THEN r.cancellation_reason END)
+        u.name, (CASE WHEN r.skipped_steps->>(n.step::text) IS NOT NULL THEN r.skipped_at ELSE d.decided_at END) AT TIME ZONE 'UTC',
+        coalesce((r.skipped_steps->>(n.step::text)) || ' · revision #' || r.document_policy_id || ' · requester #' || r.requester_id,
+            d.reason,CASE WHEN r.state='cancelled' AND n.step=r.current_step THEN r.cancellation_reason END)
      FROM ir_approval_request r CROSS JOIN LATERAL generate_series(1,jsonb_array_length(r.document_stages)) n(step)
      LEFT JOIN ir_approval_decision d ON d.request_id=r.id AND d.position=n.step LEFT JOIN res_users u ON u.id=d.reviewer_id
      WHERE r.document_id IS NOT NULL", live = super::queue::LIVE)
@@ -179,7 +186,7 @@ pub struct ApprovalRequestStage {
     pub position: i32,
     #[field(char, readonly)]
     pub name: Option<Arc<str>>,
-    #[field(selection, selection=[("waiting","Waiting"),("pending","Pending"),("approved","Approved"),("denied","Denied"),("cancelled","Cancelled"),("expired","Expired")], readonly)]
+    #[field(selection, selection=[("waiting","Waiting"),("skipped","Skipped"),("pending","Pending"),("approved","Approved"),("denied","Denied"),("cancelled","Cancelled"),("expired","Expired")], readonly)]
     pub state: Option<Arc<str>>,
     #[field(char, readonly)]
     pub decider_name: Option<Arc<str>>,

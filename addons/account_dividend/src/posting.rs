@@ -115,7 +115,7 @@ pub(crate) async fn post(tx: &mut Transaction, doc: &Records) -> Result<()> {
             ],
         )
         .await?;
-    entry.call::<_, ()>(tx, "action_post", ()).await?;
+    entry.call::<_, ()>(tx, "_post_required", ()).await?;
     if entry.cell(tx, "date").await? != date {
         return Err(Error::user(
             "The period lock would move this dividend away from its declaration date.",
@@ -158,7 +158,7 @@ pub(crate) async fn reverse(tx: &mut Transaction, doc: &Records) -> Result<()> {
     };
     entry
         .browse([*id])?
-        .call::<_, ()>(tx, "action_post", ())
+        .call::<_, ()>(tx, "_post_required", ())
         .await?;
     transition(
         tx,

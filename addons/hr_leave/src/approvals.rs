@@ -44,6 +44,7 @@ async fn route(tx: &mut Transaction, source: &Records, change: RouteChange) -> R
     let requester = owner.or(creator).unwrap_or(0);
     match change {
         RouteChange::Submit => {
+            erp_addon_approvals::native::ensure_no_overlap(tx, "hr.leave.request", company).await?;
             documents::submit(tx, source, company, requester, &title, &stages).await?;
         }
         RouteChange::Restore => {

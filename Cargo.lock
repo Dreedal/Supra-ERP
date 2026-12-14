@@ -1562,6 +1562,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "erp-addon-account-approvals"
+version = "1.1.0"
+dependencies = [
+ "erp-addon-account",
+ "erp-addon-approvals",
+ "erp-addon-base",
+ "erp-sdk",
+]
+
+[[package]]
 name = "erp-addon-account-deferral-scheduler"
 version = "1.1.0"
 dependencies = [
@@ -1632,6 +1642,7 @@ dependencies = [
 name = "erp-addon-approvals"
 version = "1.1.0"
 dependencies = [
+ "erp-addon-base",
  "erp-sdk",
 ]
 
@@ -1808,6 +1819,7 @@ version = "1.1.0"
 dependencies = [
  "erp-addon-analytic",
  "erp-addon-approvals",
+ "erp-addon-base",
  "erp-addon-hr",
  "erp-sdk",
 ]
@@ -2057,6 +2069,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "erp-addon-purchase-approvals"
+version = "1.1.0"
+dependencies = [
+ "erp-addon-approvals",
+ "erp-addon-base",
+ "erp-addon-purchase",
+ "erp-sdk",
+]
+
+[[package]]
 name = "erp-addon-purchase-mail"
 version = "1.1.0"
 dependencies = [
@@ -2145,6 +2167,15 @@ dependencies = [
  "serde",
  "tokio",
  "toml 0.8.23",
+]
+
+[[package]]
+name = "erp-addon-sale-approvals"
+version = "1.1.0"
+dependencies = [
+ "erp-addon-approvals",
+ "erp-addon-sale",
+ "erp-sdk",
 ]
 
 [[package]]
@@ -2649,6 +2680,7 @@ dependencies = [
  "csv",
  "deadpool-postgres",
  "erp-addon-account",
+ "erp-addon-account-approvals",
  "erp-addon-account-deferral-scheduler",
  "erp-addon-account-dividend",
  "erp-addon-account-mail",
@@ -2704,6 +2736,7 @@ dependencies = [
  "erp-addon-project",
  "erp-addon-promotion",
  "erp-addon-purchase",
+ "erp-addon-purchase-approvals",
  "erp-addon-purchase-mail",
  "erp-addon-purchase-payment-status",
  "erp-addon-purchase-three-way-match",
@@ -2712,6 +2745,7 @@ dependencies = [
  "erp-addon-report_designer",
  "erp-addon-reporting",
  "erp-addon-sale",
+ "erp-addon-sale-approvals",
  "erp-addon-sale-expense",
  "erp-addon-sale-payment-status",
  "erp-addon-sale-timesheet",
@@ -3238,10 +3272,12 @@ name = "erp-suite-account"
 version = "1.1.0"
 dependencies = [
  "erp-addon-account",
+ "erp-addon-account-approvals",
  "erp-addon-account-deferral-scheduler",
  "erp-addon-account-dividend",
  "erp-addon-account-reporting",
  "erp-addon-analytic",
+ "erp-addon-approvals",
  "erp-addon-base",
  "erp-addon-product",
  "erp-addon-reporting",
@@ -3433,6 +3469,7 @@ version = "1.1.0"
 dependencies = [
  "erp-addon-account",
  "erp-addon-analytic",
+ "erp-addon-approvals",
  "erp-addon-barcodes",
  "erp-addon-barcodes_gs1_nomenclature",
  "erp-addon-base",
@@ -3455,6 +3492,7 @@ dependencies = [
  "erp-addon-stock",
  "erp-addon-stock_account",
  "erp-addon-stock_barcode",
+ "erp-addon-stock_landed_costs",
  "erp-addon-uom",
  "erp-addon-valuation",
  "erp-addon-web",
@@ -3478,6 +3516,7 @@ version = "1.1.0"
 dependencies = [
  "erp-addon-account",
  "erp-addon-analytic",
+ "erp-addon-approvals",
  "erp-addon-barcodes",
  "erp-addon-barcodes_gs1_nomenclature",
  "erp-addon-base",
@@ -3564,6 +3603,7 @@ dependencies = [
  "erp-addon-account",
  "erp-addon-account-mail",
  "erp-addon-analytic",
+ "erp-addon-approvals",
  "erp-addon-barcodes",
  "erp-addon-barcodes_gs1_nomenclature",
  "erp-addon-base",
@@ -3572,11 +3612,13 @@ dependencies = [
  "erp-addon-product",
  "erp-addon-product-mail",
  "erp-addon-purchase",
+ "erp-addon-purchase-approvals",
  "erp-addon-purchase-mail",
  "erp-addon-purchase-payment-status",
  "erp-addon-purchase_stock",
  "erp-addon-reporting",
  "erp-addon-sale",
+ "erp-addon-sale-approvals",
  "erp-addon-sale-payment-status",
  "erp-addon-sale_crm",
  "erp-addon-sale_stock",

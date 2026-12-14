@@ -587,12 +587,15 @@ impl Settlement {
     async fn create(
         this: &RecordSet<Settlement>,
         tx: &mut Transaction,
-        rows: Vec<RawVals>,
+        mut rows: Vec<RawVals>,
         sup: Super,
     ) -> Result<Records> {
         finance(tx, this.env()).await?;
-        for vals in &rows {
+        for vals in &mut rows {
             protected(this.env(), vals, true)?;
+            vals.insert("state".into(), Cell::Str("draft".into()));
+            vals.insert("move_id".into(), Cell::Null);
+            vals.insert("reversal_id".into(), Cell::Null);
         }
         sup.call(tx, this.as_records(), (rows,)).await
     }
@@ -616,7 +619,7 @@ impl Settlement {
     #[method]
     #[rpc(effect=write)]
     async fn action_post(this: &RecordSet<Settlement>, tx: &mut Transaction) -> Result<Value> {
-        tx.savepoint(async |tx| accounting::settle(tx, this.as_records()).await)
+        tx.savepoint(async |tx| accounting::settle(tx, this.as_records(), false).await)
             .await
     }
 }

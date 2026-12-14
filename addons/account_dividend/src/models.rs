@@ -71,6 +71,14 @@ pub struct Holding {
  ("_gross","CHECK (gross_amount > 0)","The gross distribution must be positive."),
  ("_dates","CHECK (payment_date >= declaration_date AND payment_date >= record_date)","Payment cannot precede the declaration or record date.")])]
 pub struct Dividend {
+    #[field(
+        boolean,
+        compute = "_approval_visible",
+        compute_sudo = false,
+        copy = false,
+        readonly
+    )]
+    pub approval_visible: bool,
     #[field(char, required, string = "Resolution Reference", copy = false)]
     pub name: Option<Arc<str>>,
     #[field(

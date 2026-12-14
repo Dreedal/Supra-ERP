@@ -1053,6 +1053,18 @@ async fn only_administrators_write_and_revisions_are_immutable_body() {
             .get(0);
     let cases: Vec<(RawVals, &str, String)> = vec![
         (
+            policy("no document integration", "write", "approve")
+                .set_cell("review_mode", Cell::Str("workflow".into())),
+            "no document integration",
+            "requires the Approvals app for document review.".to_owned(),
+        ),
+        (
+            policy("native conditions", "write", "approve")
+                .set_cell("applies_when", Cell::Str("[]".into())),
+            "native conditions",
+            "requires a document workflow to evaluate conditions.".to_owned(),
+        ),
+        (
             policy("no approver", "write", "approve"),
             "no approver",
             "requires approval but names no approver or approver group.".to_owned(),
@@ -2302,4 +2314,49 @@ async fn approval_request_flow() {
     drop(service);
     let Fixture { db, .. } = f;
     db.cleanup().await.unwrap();
+}
+
+#[test]
+fn requester_authority_is_scoped_to_the_company_and_never_implied_by_impersonation() {
+    run(|| async {
+        let mut f = fixture().await;
+        let other = f.company("Other company").await;
+        let companies = [f.main, other];
+        let admin = f
+            .user("review-admin", &companies, &[f.group_user, f.group_system])
+            .await;
+        let manager = f.user("review-manager", &companies, &[f.group_user]).await;
+        let backup = f.user("review-backup", &companies, &[f.group_user]).await;
+        f.refresh().await;
+
+        let stages = Cell::Json(Arc::new(serde_json::json!([
+            {"name":"Manager","user_ids":[admin,manager,backup]}
+        ])));
+        for (company, mode) in [(None, "independent"), (Some(f.main), "own")] {
+            let values = select(
+                policy("Local authority", "write", "approve"),
+                company,
+                Some("res.partner"),
+                Some("write"),
+            )
+            .set_cell("review_steps", stages.clone())
+            .set_cell("requester_authority", Cell::Str(mode.into()));
+            f.create_unfenced(admin, values).await.unwrap();
+        }
+        let call = partner_write(f.main);
+        let (_, covered) = approved_by(f.resolve(manager, &[f.main], &call).await.unwrap());
+        assert!(covered.is_empty());
+        let (_, independent) = approved_by(
+            f.resolve(manager, &[other], &partner_write(other))
+                .await
+                .unwrap(),
+        );
+        assert_eq!(independent, user_ids(&[admin, backup]));
+
+        let mut tx = f.begin(admin).await;
+        let delegated = with_companies(&tx.env().with_user(manager), &[f.main]);
+        let (_, required) = approved_by(resolve(&delegated, &mut tx, &call).await.unwrap());
+        tx.rollback().await.unwrap();
+        assert_eq!(required, user_ids(&[backup]));
+    });
 }

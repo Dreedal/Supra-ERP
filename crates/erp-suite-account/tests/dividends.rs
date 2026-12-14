@@ -246,6 +246,61 @@ async fn workflow() {
     assert_eq!(lines.ids().len(), 2);
     tx.commit().await.unwrap();
 
+    // Activating the inbox must not appropriate an earlier, unreviewed submission.
+    let module_system = installed::system(db.pool().clone());
+    let outcome = Box::pin(module_system.button_immediate_install(
+        &module_system.system_env(erp_orm::Context::new()),
+        &[erp_modules::ModuleName::new("approvals").unwrap()],
+    ))
+    .await
+    .unwrap();
+    assert!(outcome.post_commit.is_clean());
+    let orm = outcome.orm;
+    let mut tx = erp_testkit::begin_audited_fixture(&orm, SUPERUSER_ID)
+        .await
+        .unwrap();
+    {
+        use erp_addon_base::ir_config_setting::{read_values, write_values};
+        use erp_sdk::views::wire::{SettingsScope, WireId};
+        let env = tx.env().with_company(main).unwrap();
+        let scope = || SettingsScope::Company {
+            company_id: WireId::try_from(u64::try_from(main).unwrap()).unwrap(),
+        };
+        let key = "approvals.dividends";
+        let current = read_values(&env, &mut tx, scope(), vec![key.into()])
+            .await
+            .unwrap();
+        let revision = erp_sdk::serde_json::json!(current)["revision"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        // An unrelated feature cannot be switched on without its business app.
+        let unavailable = write_values(
+            &env,
+            &mut tx,
+            scope(),
+            revision.clone(),
+            vec![("approvals.payroll".into(), Value::Bool(true))],
+        )
+        .await
+        .unwrap_err();
+        assert!(unavailable.to_string().contains("Install the business app"));
+        write_values(
+            &env,
+            &mut tx,
+            scope(),
+            revision,
+            vec![(key.into(), Value::Bool(true))],
+        )
+        .await
+        .unwrap();
+    }
+
+    assert!(tx.query(
+        "SELECT FROM ir_approval_request WHERE target_model='account.dividend' AND document_id=$1",
+        &[&id],
+    ).await.unwrap().is_empty());
+    tx.commit().await.unwrap();
     let policy = policy_orm(&db, &orm).await;
     let mut tx = policy
         .begin(erp_orm::UserId::new(outside).unwrap())
@@ -313,7 +368,24 @@ async fn workflow() {
             .await
             .is_err()
     );
-    action(&mut tx, &doc, "action_approve").await.unwrap();
+    assert_eq!(
+        doc.cell(&mut tx, "approval_visible").await.unwrap(),
+        Cell::Bool(true)
+    );
+    erp_addon_approvals::documents::decide(&mut tx, &doc, true, "Reviewed")
+        .await
+        .unwrap();
+    let signing = tx
+        .query(
+            "SELECT d.reviewer_id FROM ir_approval_request r
+         JOIN ir_approval_decision d ON d.request_id=r.id
+         WHERE r.target_model='account.dividend' AND r.document_id=$1 AND r.state='approved'",
+            &[&id],
+        )
+        .await
+        .unwrap();
+    assert_eq!(signing.len(), 1);
+    assert_eq!(signing[0].get::<_, i64>(0), approver);
     action(&mut tx, &doc, "action_post").await.unwrap();
     let entry = doc.related(&mut tx, "move_id").await.unwrap();
     action(&mut tx, &doc, "action_post").await.unwrap();

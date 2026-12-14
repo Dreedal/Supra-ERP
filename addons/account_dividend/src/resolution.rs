@@ -116,11 +116,79 @@ async fn submit(tx: &mut Transaction, record: &Records) -> Result<()> {
             .set_cell("group_amount", Cell::Decimal(group))
             .set_cell("external_amount", Cell::Decimal(gross - group)),
     )
-    .await
+    .await?;
+    if env.registry().model("approval.workflow").is_some() {
+        let _: bool = env
+            .records("approval.request.view")?
+            .call(
+                tx,
+                "_native_submit",
+                (
+                    record.model_name().to_owned(),
+                    id,
+                    format!("Dividend resolution #{id}"),
+                    "account.group_account_manager".to_owned(),
+                    0_i64,
+                ),
+            )
+            .await?;
+    }
+    Ok(())
 }
 
 #[methods(Dividend, addon = "account_dividend")]
 impl Dividend {
+    #[compute(depends=["state"],depends_context=["uid","allowed_company_ids"])]
+    async fn _approval_visible(
+        this: &RecordSet<Dividend>,
+        tx: &mut Transaction,
+        out: &mut Assign<'_, Dividend>,
+    ) -> Result<()> {
+        let source = this.as_records();
+        let visible: Vec<i64> = if this.env().registry().model("approval.workflow").is_some() {
+            this.env()
+                .records("approval.request.view")?
+                .call(
+                    tx,
+                    "_native_visible",
+                    (source.model_name().to_owned(), source.ids()),
+                )
+                .await?
+        } else {
+            Vec::new()
+        };
+        for (i, id) in source.rec_ids().iter().enumerate() {
+            out.set(
+                i,
+                Dividend::APPROVAL_VISIBLE,
+                visible.binary_search(&id.get()).is_ok(),
+            )?;
+        }
+        Ok(())
+    }
+
+    #[method]
+    #[rpc(effect=read)]
+    async fn action_approval_history(
+        this: &RecordSet<Dividend>,
+        tx: &mut Transaction,
+    ) -> Result<Value> {
+        let source = this.as_records();
+        if this.env().registry().model("approval.workflow").is_none() {
+            return Err(Error::validation(
+                "Enable shared reviews before opening approval history.",
+            ));
+        }
+        this.env()
+            .records("approval.request.view")?
+            .call(
+                tx,
+                "_native_open",
+                (source.model_name().to_owned(), source.int()?),
+            )
+            .await
+    }
+
     #[method(override)]
     async fn default_get(
         this: &RecordSet<Self>,
@@ -188,62 +256,54 @@ impl Dividend {
     #[method]
     #[rpc(effect=write)]
     pub async fn action_return(this: &RecordSet<Self>, tx: &mut Transaction) -> Result<()> {
-        let record = this.as_records();
-        tx.savepoint(async |tx| {
-            let status = state(record, tx).await?;
-            if status.as_ref() != "review" && status.as_ref() != "approved" {
-                return Err(Error::user(
-                    "Only an unposted review or approval can return to draft.",
-                ));
-            }
-            if status.as_ref() == "approved" {
-                manager(record.env(), tx).await?;
-            }
-            let lines = record.related(tx, "line_ids").await?;
-            lines
-                .with_env(record.env().without_default_overrides().sudo(true))
-                .unlink(tx)
-                .await?;
-            let mut vals = RawVals::new().set_cell("state", Cell::Str("draft".into()));
-            for field in ["register_id", "submitted_by_id", "approved_by_id"] {
-                vals.insert(field.into(), Cell::Null);
-            }
-            for field in [
-                "group_amount",
-                "external_amount",
-                "tax_amount",
-                "net_amount",
-            ] {
-                vals.insert(field.into(), Cell::Decimal(Decimal::ZERO));
-            }
-            transition(tx, record, vals).await
-        })
-        .await
+        return_to_draft(this.as_records(), tx, true).await
     }
     #[method]
     #[rpc(effect=write)]
     pub async fn action_approve(this: &RecordSet<Self>, tx: &mut Transaction) -> Result<()> {
         let record = this.as_records();
-        manager(record.env(), tx).await?;
-        if state(record, tx).await?.as_ref() != "review" {
-            return Err(Error::user(
-                "Submit the dividend for review before approval.",
-            ));
+        if this.env().registry().model("approval.workflow").is_some()
+            && this
+                .env()
+                .records("approval.request.view")?
+                .call::<_, bool>(
+                    tx,
+                    "_native_decide",
+                    (
+                        record.model_name().to_owned(),
+                        record.int()?,
+                        true,
+                        String::new(),
+                    ),
+                )
+                .await?
+        {
+            return Ok(());
         }
-        let approver = record.env().uid();
-        if record.cell(tx, "submitted_by_id").await? == Cell::Id(approver) {
-            return Err(Error::access(
-                "A different person must approve the dividend.",
-            ));
+        approve_resolution(record, tx).await
+    }
+    #[method]
+    async fn _approval_apply(
+        this: &RecordSet<Self>,
+        tx: &mut Transaction,
+        step: i64,
+        approve: bool,
+        _reason: String,
+    ) -> Result<()> {
+        if step != 1 {
+            return Err(Error::validation("Invalid dividend review stage."));
         }
-        transition(
-            tx,
-            record,
-            RawVals::new()
-                .set_cell("state", Cell::Str("approved".into()))
-                .set_cell("approved_by_id", Cell::Id(approver)),
-        )
-        .await
+        if approve {
+            approve_resolution(this.as_records(), tx).await
+        } else {
+            manager(this.env(), tx).await?;
+            if state(this.as_records(), tx).await?.as_ref() != "review" {
+                return Err(Error::validation(
+                    "Only a submitted dividend can be declined.",
+                ));
+            }
+            return_to_draft(this.as_records(), tx, false).await
+        }
     }
     #[method]
     #[rpc(effect=write)]
@@ -282,4 +342,75 @@ impl Dividend {
         }
         Ok(())
     }
+}
+
+async fn return_to_draft(record: &Records, tx: &mut Transaction, withdraw: bool) -> Result<()> {
+    tx.savepoint(async |tx| {
+        let status = state(record, tx).await?;
+        if status.as_ref() != "review" && status.as_ref() != "approved" {
+            return Err(Error::user(
+                "Only an unposted review or approval can return to draft.",
+            ));
+        }
+        if status.as_ref() == "approved" {
+            manager(record.env(), tx).await?;
+        }
+        if withdraw && record.env().registry().model("approval.workflow").is_some() {
+            let _: bool = record
+                .env()
+                .records("approval.request.view")?
+                .call(
+                    tx,
+                    "_native_cancel",
+                    (
+                        record.model_name().to_owned(),
+                        record.int()?,
+                        "Dividend returned to draft".to_owned(),
+                    ),
+                )
+                .await?;
+        }
+        let lines = record.related(tx, "line_ids").await?;
+        lines
+            .with_env(record.env().without_default_overrides().sudo(true))
+            .unlink(tx)
+            .await?;
+        let mut vals = RawVals::new().set_cell("state", Cell::Str("draft".into()));
+        for field in ["register_id", "submitted_by_id", "approved_by_id"] {
+            vals.insert(field.into(), Cell::Null);
+        }
+        for field in [
+            "group_amount",
+            "external_amount",
+            "tax_amount",
+            "net_amount",
+        ] {
+            vals.insert(field.into(), Cell::Decimal(Decimal::ZERO));
+        }
+        transition(tx, record, vals).await
+    })
+    .await
+}
+
+async fn approve_resolution(record: &Records, tx: &mut Transaction) -> Result<()> {
+    manager(record.env(), tx).await?;
+    if state(record, tx).await?.as_ref() != "review" {
+        return Err(Error::user(
+            "Submit the dividend for review before approval.",
+        ));
+    }
+    let approver = record.env().uid();
+    if record.cell(tx, "submitted_by_id").await? == Cell::Id(approver) {
+        return Err(Error::access(
+            "A different person must approve the dividend.",
+        ));
+    }
+    transition(
+        tx,
+        record,
+        RawVals::new()
+            .set_cell("state", Cell::Str("approved".into()))
+            .set_cell("approved_by_id", Cell::Id(approver)),
+    )
+    .await
 }

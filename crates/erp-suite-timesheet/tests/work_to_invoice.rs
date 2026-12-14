@@ -159,6 +159,31 @@ fn ticket_hours_are_reviewed_privately_valued_and_invoiced_once() {
             .unwrap();
         let c = xid(&mut tx, "base", "main_company").await;
         support::ensure_admin(&mut tx, c).await;
+        {
+            use erp_addon_base::ir_config_setting::{read_values, write_values};
+            use erp_sdk::views::wire::{SettingsScope, WireId};
+            let env = tx.env().with_company(c).unwrap();
+            let scope = || SettingsScope::Company {
+                company_id: WireId::try_from(u64::try_from(c).unwrap()).unwrap(),
+            };
+            let key = "approvals.timesheets";
+            let current = read_values(&env, &mut tx, scope(), vec![key.into()])
+                .await
+                .unwrap();
+            let revision = erp_sdk::serde_json::json!(current)["revision"]
+                .as_str()
+                .unwrap()
+                .to_owned();
+            write_values(
+                &env,
+                &mut tx,
+                scope(),
+                revision,
+                vec![(key.into(), erp_fields::Value::Bool(true))],
+            )
+            .await
+            .unwrap();
+        }
         // Releasing the cost allocation uses the accounting controlling feature.
         let internal = xid(&mut tx, "base", "group_user").await;
         let controlling = xid(&mut tx, "account", "group_cost_center_controlling").await;
@@ -467,6 +492,42 @@ fn ticket_hours_are_reviewed_privately_valued_and_invoiced_once() {
         );
         tx.commit().await.unwrap();
         drop(tx);
+        // Removing and restoring the manager changes the pending audience, not the receipt.
+        let mut maintenance = installed
+            .begin_with(SUPERUSER_ID, Context::new().with_company_id(c))
+            .await
+            .unwrap();
+        let employee = maintenance
+            .env()
+            .records("hr.employee")
+            .unwrap()
+            .browse([worker.int().unwrap()])
+            .unwrap();
+        let mut receipt = None;
+        for (parent, expected) in [
+            (Cell::Null, None),
+            (Cell::Id(lead.int().unwrap()), Some(lead_id)),
+        ] {
+            employee
+                .write(
+                    &mut maintenance,
+                    RawVals::new().set_cell("parent_id", parent),
+                )
+                .await
+                .unwrap();
+            let reviewers = maintenance.query(
+                "SELECT r.id, s.viewer_id FROM ir_approval_request r
+                 LEFT JOIN approval_request_scope s ON s.request_id=r.id AND s.to_review
+                 WHERE r.target_model='hr.timesheet.week' AND r.document_id=$1 AND r.state='pending'",
+                 &[&wid],
+            ).await.unwrap();
+            assert_eq!(reviewers.len(), 1);
+            let current: i64 = reviewers[0].get(0);
+            assert_eq!(*receipt.get_or_insert(current), current);
+            assert_eq!(reviewers[0].get::<_, Option<i64>>(1), expected);
+        }
+        maintenance.commit().await.unwrap();
+        drop(maintenance);
         let mut tx = orm
             .begin(erp_orm::UserId::new(lead_id).unwrap())
             .await
@@ -530,9 +591,24 @@ fn ticket_hours_are_reviewed_privately_valued_and_invoiced_once() {
             .unwrap()
             .browse([wid])
             .unwrap();
+        assert_eq!(
+            week.cell(&mut tx, "approval_visible").await.unwrap(),
+            Cell::Bool(true)
+        );
         week.call::<_, ()>(&mut tx, "decide", ("approve".to_owned(), String::new()))
             .await
             .unwrap();
+        let signed = tx
+            .query(
+                "SELECT d.reviewer_id FROM ir_approval_request r
+             JOIN ir_approval_decision d ON d.request_id=r.id
+             WHERE r.target_model='hr.timesheet.week' AND r.document_id=$1 AND r.state='approved'",
+                &[&wid],
+            )
+            .await
+            .unwrap();
+        assert_eq!(signed.len(), 1);
+        assert_eq!(signed[0].get::<_, i64>(0), lead_id);
         let entry = tx
             .env()
             .records("hr.timesheet.entry")

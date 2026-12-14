@@ -1512,6 +1512,9 @@ export class HumanApp {
     for (const id of serverRoots) walk(id, 0);
     if (visited.size !== menus.size) throw new ClientError("server", "Unreachable menu nodes.");
     this.menus = menus;
+    // The legacy receipt root remains addressable for bookmarked menus and the clock.
+    // It is no longer a launchable app, even in an existing user's saved app order.
+    displayRoots = displayRoots.filter(id => menus.get(id)?.module !== "approvals");
     this.menuDestinations = indexMenus(displayRoots, menus);
     this.rootMenuIds = displayRoots;
     // Settings identity ties follow server order, independent of a personal home-menu reorder.
