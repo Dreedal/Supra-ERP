@@ -47,7 +47,7 @@ it private and never forward the manager port. Press Ctrl+C to quit. Running wor
    digits, hyphens or underscores, starting with a letter. Use a free port between 1024 and 65535. The ID identifies an
    isolated Compose project. Each project uses the internal database name `erpforall` in its own cluster.
    Choose sample data only for a disposable demo. That choice persists through retries.
-3. Review the selections and click **Install workspace**. The installer pins the public `1.0.0` image
+3. Review the selections and click **Install workspace**. The installer pins the public `1.1.0` image
    digest, initializes PostgreSQL, installs dependencies and selected apps, publishes grants and
    verifies sign-in. It saves and reads back the company details through ERPForAll's authenticated API.
 4. Click **Open ERP** and log in as `admin`. The initial password is in

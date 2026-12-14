@@ -62,7 +62,7 @@ To install a particular version, add `--tag TAG` using a tag from [GitHub Releas
 
 ### Docker
 
-On a fresh install, the installer pulls ERPForAll 1.0.0 from GHCR and starts it alongside your selected PostgreSQL version (18 by default). The default demo includes Contacts. For a fresh company, use [`--modules` and `--without-demo`](docs/docker-image.md#choose-the-initial-apps). The database and configuration persist across restarts.
+On a fresh install, the installer pulls ERPForAll 1.1.0 from GHCR and starts it alongside your selected PostgreSQL version (18 by default). The default demo includes Contacts. For a fresh company, use [`--modules` and `--without-demo`](docs/docker-image.md#choose-the-initial-apps). The database and configuration persist across restarts.
 
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/IndoERP/ERPForAll/main/scripts/install-docker.sh &&
@@ -96,7 +96,7 @@ Change the initial password. For a shared deployment, configure HTTPS, separate 
 
 ## What works today
 
-The [addon catalog](addons/README.md) lists 103 addons, including applications, integrations and developer examples. Each database has its own selection. Open **Apps** to install the workflows your team needs. For example, start with Purchase to compare quotations. Add Purchase Stock to receive an order, then Purchase Bill Matching to compare the order, receipt and vendor bill.
+The [addon catalog](addons/README.md) lists 105 addons, including applications, integrations and developer examples. Each database has its own selection. Open **Apps** to install the workflows your team needs. For example, start with Purchase to compare quotations. Add Purchase Stock to receive an order, then Purchase Bill Matching to compare the order, receipt and vendor bill.
 
 ### Sales, marketing and customer service
 
