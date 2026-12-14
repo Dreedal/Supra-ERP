@@ -24,6 +24,12 @@ git commit -s
 
 adds a `Signed-off-by:` line with the name and e-mail address of your git identity.
 
+## Business approvals
+
+Use the [approval integration contract and review checklist](docs/approval-integrations.md) for every
+business authorization, including payments, releases, refunds and closing actions. Keep the
+[addon inventory](docs/approval-inventory.md) current. CI checks manifests and review entry points.
+
 ## Build and test
 
 The layout of the repository and how a change flows are described in [docs/development.md](docs/development.md).
