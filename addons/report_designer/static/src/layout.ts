@@ -1,5 +1,5 @@
 /*! SPDX-License-Identifier: MIT OR Apache-2.0 */
-import { clientLanguage } from "@erpforall/client";
+import { clientLanguage, languageTag } from "@erpforall/client";
 export const papers = { A4: [210, 297], A5: [148, 210], Letter: [216, 279], "80": [80, 200], "58": [58, 200] } as const;
 export type Paper = keyof typeof papers;
 export type Kind = "text" | "field" | "image" | "line" | "box" | "table" | "barcode" | "qr" | "page" | "receipt";
@@ -319,7 +319,7 @@ interface Formatters {
 // language of the session. A layout printed in one language cannot change the next one.
 const formatters = new Map<string, Formatters>();
 function formattersFor(locale: string | undefined): Formatters {
-  const tag = (locale ?? clientLanguage()).replaceAll("_", "-");
+  const tag = languageTag(locale ?? clientLanguage());
   let set = formatters.get(tag);
   if (!set) {
     set = {

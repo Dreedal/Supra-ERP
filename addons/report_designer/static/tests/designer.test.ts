@@ -313,6 +313,16 @@ test("layout values follow the application language while keeping the existing f
   expect(formatValue("1234.5", "amount")).toBe(formatValue("1234.5", "amount", clientLanguage()));
   expect(() => formatValue("1", "amount", "!#$")).toThrowError(RangeError);
 });
+test.each([
+  ["sr@latin", "sr-Latn"],
+  ["sr@Cyrl", "sr-Cyrl"],
+  ["sr_RS@latin", "sr-Latn-RS"],
+])("formats amounts and dates with the script in %s", (language, tag) => {
+  const amount = new Intl.NumberFormat(tag, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const date = new Intl.DateTimeFormat(tag, { dateStyle: "medium", timeZone: "UTC" });
+  expect(formatValue("1234.50", "amount", language)).toBe(amount.format(1234.5));
+  expect(formatValue("2026-12-13", "date", language)).toBe(date.format(new Date("2026-12-13T00:00:00Z")));
+});
 test("interleaved languages never reuse the first formatter", () => {
   expect(formatValue("1234.5", "amount", "en_US")).toBe("1,234.50");
   expect(formatValue("1234.5", "amount", "id_ID")).toBe("1.234,50");
