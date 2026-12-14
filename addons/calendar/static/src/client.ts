@@ -321,6 +321,13 @@ export function meetingCalendar(
       ],
       "30",
     );
+    // An edit invalidates both the visible slots and any pending availability read.
+    function invalidateResults() {
+      ++intent;
+      result.replaceChildren();
+    }
+    panel.addEventListener("input", invalidateResults);
+    panel.addEventListener("change", invalidateResults);
     panel.append(
       field(t("Colleagues"), who),
       field(t("Date"), when),
@@ -331,6 +338,7 @@ export function meetingCalendar(
         async () => {
           const search = begin();
           if (search === undefined) return;
+          result.replaceChildren();
           const day = when.value;
           if (!day) throw new Error(t("Choose a date."));
           const users = Array.from(who.selectedOptions, (o) => Number(o.value));
@@ -343,13 +351,14 @@ export function meetingCalendar(
           const minutes = Number(duration.value);
           // Refuse an impossible search before the read; this also rejects a missing local start time.
           slots(day, zone, [], minutes, new Date(), { start, end });
-          const requested = { day, start, end, minutes, users: users.join(",") };
-          const unchanged = () =>
-            when.value === requested.day &&
-            clockMinutes(from.value) === requested.start &&
-            clockMinutes(to.value) === requested.end &&
-            Number(duration.value) === requested.minutes &&
-            Array.from(who.selectedOptions, (o) => Number(o.value)).join(",") === requested.users;
+          const matchesSearch = () =>
+            current(search) &&
+            body.isConnected &&
+            when.value === day &&
+            clockMinutes(from.value) === start &&
+            clockMinutes(to.value) === end &&
+            Number(duration.value) === minutes &&
+            Array.from(who.selectedOptions, (o) => Number(o.value)).join(",") === users.join(",");
           const bounds = {
             start: utc(dateAt(day, 0, zone)),
             end: utc(dateAt(shiftDay(day, 1), 0, zone)),
@@ -359,17 +368,17 @@ export function meetingCalendar(
             end: string;
           }[];
           // The dialog, date, range or colleague selection may have changed while the read was in flight.
-          if (!current(search) || !body.isConnected || !unchanged()) return;
+          if (!matchesSearch()) return;
           const values = slots(day, zone, busy, minutes, new Date(), { start, end });
-          result.replaceChildren();
           const selected = people.filter(
             (p) => users.includes(p.id) && p.id !== env.userId,
           );
           for (const value of values)
             result.append(
-              button(clock.format(value), () =>
-                edit(value, undefined, selected, minutes),
-              ),
+              button(clock.format(value), () => {
+                if (!matchesSearch()) return;
+                return edit(value, undefined, selected, minutes);
+              }),
             );
           if (!values.length)
             result.append(
