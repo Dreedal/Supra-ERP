@@ -102,4 +102,5 @@
   </record>
   <menuitem id="distribution_menu" name="Dividend Distribution" parent="dividend_menu"
             action="distribution_action" groups="group_dividend_officer" sequence="40"/>
+  <record id="distribution_menu" model="ir.ui.menu"><field name="web_icon">lucide:network</field></record>
 </erp>

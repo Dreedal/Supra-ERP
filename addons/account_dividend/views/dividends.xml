@@ -172,4 +172,8 @@
   <menuitem id="registers" name="Shareholder Registers" parent="dividend_menu" action="register_action" groups="group_dividend_officer" sequence="10"/>
   <menuitem id="resolutions" name="Dividend Resolutions" parent="dividend_menu" action="dividend_action" groups="group_dividend_officer" sequence="20"/>
   <menuitem id="analysis" name="Posted Dividends" parent="dividend_menu" action="line_action" groups="group_dividend_officer" sequence="30"/>
+  <record id="dividend_menu" model="ir.ui.menu"><field name="web_icon">lucide:chart-pie</field></record>
+  <record id="registers" model="ir.ui.menu"><field name="web_icon">lucide:users</field></record>
+  <record id="resolutions" model="ir.ui.menu"><field name="web_icon">lucide:clipboard-check</field></record>
+  <record id="analysis" model="ir.ui.menu"><field name="web_icon">lucide:hand-coins</field></record>
 </erp>
