@@ -56,6 +56,10 @@ Rust compilation, Clippy and database tests run on a dedicated, manually dispatc
 Run the tests of the packages you change yourself (`scripts/check.sh -p <crate> --tests`) and say in the pull request
 what you ran.
 
+Generate a test account password with `erp_testkit::fixtures::password()` and reuse it for sign-in within the test.
+Keep it out of assertion messages and logs. CI checks new Rust test bindings and account setup calls for literal
+passwords. Run `python3 -I scripts/check-test-credentials.py --base origin/main` to check committed changes locally.
+
 ## Issues and Discussions
 
 Use Discussions for questions and proposals. When a discussion produces a reproducible defect or an agreed change,
