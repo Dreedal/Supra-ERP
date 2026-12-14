@@ -17,7 +17,6 @@ use erp_testkit::TestDb;
 use serde_json::{Value, json};
 use std::{path::Path, sync::Arc};
 
-const PASSWORD: &str = "payslip-test-user-password";
 struct Host;
 impl erp_rpc::RpcHost for Host {
     fn language_active(&self, code: &str) -> erp_fields::Result<bool> {
@@ -63,11 +62,11 @@ async fn call(
     (response.status(), json)
 }
 
-async fn principal(auth: &Auth, login: &str) -> erp_orm::Principal {
+async fn principal(auth: &Auth, login: &str, password: &str) -> erp_orm::Principal {
     let session = auth
         .authenticate(LoginRequest::new(
             login,
-            PASSWORD,
+            password,
             ClientAddr::InProcess("hr-company-access-test"),
         ))
         .await
@@ -220,6 +219,7 @@ async fn check() {
     .await
     .unwrap();
 
+    let password = erp_testkit::fixtures::password();
     let user = async |tx: &mut Transaction, name: &str, module: &str, group: &str| {
         let group: i64 = client
             .query_one(
@@ -234,7 +234,7 @@ async fn check() {
             "res.users",
             named(name, company)
                 .set_cell("login", Cell::Str(name.into()))
-                .set_cell("password", Cell::Str(PASSWORD.into()))
+                .set_cell("password", Cell::Str(password.as_str().into()))
                 .set_commands(
                     "group_ids",
                     [Command::Set(vec![RecId::from_real(group).unwrap()])],
@@ -560,9 +560,9 @@ async fn check() {
     )
     .await
     .unwrap();
-    let me = principal(&auth, "payroll-owner").await;
-    let officer = principal(&auth, "payroll-officer").await;
-    let administrator = principal(&auth, "payroll-fixture-admin").await;
+    let me = principal(&auth, "payroll-owner", &password).await;
+    let officer = principal(&auth, "payroll-officer", &password).await;
+    let administrator = principal(&auth, "payroll-fixture-admin", &password).await;
     let service = RpcService::new(secured.clone(), Host, RpcConfig::default());
     // a system administrator without a payroll role prepares no batch and reads no rule
     for (model, fields) in [
@@ -573,7 +573,7 @@ async fn check() {
         ("hr.employee.version", vec!["wage"]),
     ] {
         for login in ["legacy-hr-officer", "legacy-hr-manager", "payroll-officer"] {
-            let entitled = principal(&auth, login).await;
+            let entitled = principal(&auth, login, &password).await;
             let (status, rows) = call(
                 &service,
                 &entitled,
