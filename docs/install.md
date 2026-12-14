@@ -93,7 +93,7 @@ using the application lifecycle commands after setup.
 
 ## Native binary
 
-Use Linux x86_64 or Apple Silicon macOS with Bash, Python 3.8 or newer and curl. On Linux, check the [release bundle](release-v1.md) against the target system’s glibc and libstdc++ versions. The Docker image includes its own runtime libraries. Supply an existing PostgreSQL 18 or later server and its `psql` client, or let the installer start PostgreSQL through Docker. The macOS binary is ad hoc signed and has no Apple notarization. For a local build, use the source installer.
+Use Linux or macOS on x86_64 or ARM64 with Bash, Python 3.8 or newer and curl. On Linux, check the [release bundle](release-v1.md) against the target system’s glibc and libstdc++ versions. The Docker image includes its own runtime libraries. Supply an existing PostgreSQL 18 or later server and its `psql` client, or let the installer start PostgreSQL through Docker. The macOS binary is ad hoc signed and has no Apple notarization. For a local build, use the source installer.
 
 From a checkout, run the following command. For an installation without a checkout, download the two scripts as shown in the [quick start](../README.md#native-binary).
 
@@ -101,7 +101,7 @@ From a checkout, run the following command. For an installation without a checko
 scripts/install.sh --binary
 ```
 
-The downloader verifies the native archive against the published SHA-256 checksum before installing it under `~/.erpforall/binary/release/`. The application, addons and web assets stay together. A subsequent run reuses the installed release. To pin the first install, pass `--tag` with a public release tag such as `v1.0.0`. For an existing installation, follow the [upgrade procedure](deployment.md#upgrades) before changing application versions.
+The downloader verifies the native archive against the published SHA-256 checksum before installing it under `~/.erpforall/binary/release/`. The application, addons and web assets stay together. A subsequent run reuses the installed release. To pin the first install, pass `--tag` with a public release tag such as `v1.1.0`. For an existing installation, follow the [upgrade procedure](deployment.md#upgrades) before changing application versions.
 
 | Common option | Example |
 | --- | --- |

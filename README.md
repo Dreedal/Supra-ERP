@@ -25,7 +25,7 @@ Set up a clean company or explore a demo. The default local workspace opens at *
 | Install with | Choose this when | What you need |
 | --- | --- | --- |
 | [Guided setup](#guided-setup) | Choose applications in the browser, start a company and manage separate local workspaces. | Checkout of `main`, Python 3.10+, Bash, curl and Docker Compose v2 with `linux/amd64` support |
-| [Native binary](#native-binary) | You want to run the published release on the host. The bundle includes the ERP server, addons and web client. | Linux x86_64 or macOS on Apple Silicon, Bash, Python 3, curl, and PostgreSQL 18+ or Docker |
+| [Native binary](#native-binary) | You want to run the published release on the host. The bundle includes the ERP server, addons and web client. | Linux or macOS on x86_64 or ARM64, Bash, Python 3, curl, and PostgreSQL 18+ or Docker |
 | [Docker](#docker) | You want the application and its database in containers. The public image is ready to pull. | Bash, curl and Docker with Compose v2 and `linux/amd64` support |
 | [Source](#source) | You want to change an addon, work on the framework or build a specific commit. | Linux x86_64 or Apple Silicon macOS, Rust via rustup, a C toolchain, and PostgreSQL 18+ or Docker |
 
