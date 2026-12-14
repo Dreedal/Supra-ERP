@@ -179,7 +179,17 @@ export function starter(target = "sale.order", paper: Paper = "A4"): Doc {
 
 const formats = ["plain", "amount", "number", "date", "upper"];
 const colour = /^#[a-f\d]{6}$/i;
-const raster = /^data:image\/(png|jpeg);base64,[a-zA-Z0-9+/]+={0,2}$/;
+// Live previews can render a block before the whole layout is validated.
+export function rasterSource(text: string): string {
+  const invalid = "Choose an embedded PNG or JPEG logo.";
+  if (typeof text !== "string" || text.length > 512000) throw new Error(invalid);
+  const match = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/]+={0,2})$/.exec(text);
+  if (!match || match[2]!.length % 4 !== 0) throw new Error(invalid);
+  const bytes = atob(match[2]!);
+  if (match[1] === "png" && bytes.startsWith("\x89PNG\r\n\x1a\n")) return "data:image/png;base64," + btoa(bytes);
+  if (match[1] === "jpeg" && bytes.startsWith("\xff\xd8\xff")) return "data:image/jpeg;base64," + btoa(bytes);
+  throw new Error(invalid);
+}
 const oneOf = (s: unknown, choices: string[]) => typeof s === "string" && choices.includes(s);
 const validKey = (f: string, roll: boolean) =>
   typeof f === "string" && (f === "" || (roll ? receiptFields.includes(f) : fieldKey.test(f)));
@@ -235,11 +245,12 @@ export function validate(l: Layout): void {
       !validKey(b.field, roll) ||
       !validKey(b.when, roll) ||
       typeof b.text !== "string" ||
-      (b.type === "image" ? !raster.test(b.text) : b.text.length > 4000) ||
+      (b.type !== "image" && b.text.length > 4000) ||
       !Array.isArray(b.columns) ||
       b.columns.length > 10
     )
       fail("Check block sizes, colors, styles and data bindings.");
+    if (b.type === "image") rasterSource(b.text);
     ids.add(b.id);
     if ((b.type === "field" || b.type === "table") && !b.field) fail("Choose a data field.");
     if (

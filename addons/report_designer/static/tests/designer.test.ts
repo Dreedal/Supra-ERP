@@ -26,6 +26,32 @@ test("draft changes cannot replace a publication and withdrawal keeps the revisi
   expect(latest(records, true)).toEqual([rev]);
   expect(latest([...records, { ...rev, state: "retired", id: 4, revision: 4 }], true)).toEqual([]);
 });
+test.each([
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aZkAAAAASUVORK5CYII=",
+  "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2Q==",
+])("preview and layout accept embedded raster logos", (text) => {
+  const logo = block("image", 1, 1, 4, 4, { text });
+  const { layout } = starter("sale.order");
+  layout.blocks.push(logo);
+  validate(layout);
+  expect(draw(logo, {}).querySelector("img")?.getAttribute("src")).toBe(text);
+});
+
+test.each([
+  "https://example.invalid/logo.png",
+  "data:image/svg+xml;base64,PHN2Zy8+",
+  "data:image/png;base64,PHN2Zy8+",
+  "data:image/png;base64,/9j/4AAQ",
+  "data:image/jpeg;base64,/9j/=",
+  "data:image/png;base64,iVBORw0KGgo=<tag>",
+])("preview rejects unsafe logos even before layout validation", (text) => {
+  const logo = block("image", 1, 1, 4, 4, { text });
+  expect(() => draw(logo, {})).toThrow(/PNG or JPEG/);
+  const { layout } = starter("sale.order");
+  layout.blocks.push(logo);
+  expect(() => validate(layout)).toThrow(/PNG or JPEG/);
+});
+
 test.each(["sale.order", "purchase.order", "account.move", "res.partner"])(
   "round trip %s, reject hostile images, style and coordinates",
   (target) => {

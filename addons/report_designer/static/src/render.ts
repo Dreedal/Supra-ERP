@@ -2,7 +2,7 @@
 import qr from "qrcode-generator";
 import JsBarcode from "jsbarcode";
 import { button, el, icon } from "@erpforall/client";
-import { formatValue, page, thermal, validate, type Block, type Layout, type Row } from "./layout.js";
+import { formatValue, page, rasterSource, thermal, validate, type Block, type Layout, type Row } from "./layout.js";
 
 export const mm = (n: number) => n + "mm";
 export function position(node: HTMLElement, b: Pick<Block, "x" | "y" | "w" | "h">): void {
@@ -98,7 +98,7 @@ export function draw(b: Block, row: Row, index = 1, count = 1, locale?: string, 
   if (b.type === "image") {
     const img = el("img");
     img.alt = "Logo";
-    img.src = b.text;
+    img.src = rasterSource(b.text);
     node.append(img);
   } else if (b.type === "barcode" || b.type === "qr") {
     if (data) node.append(code(data, b.type === "qr"));
