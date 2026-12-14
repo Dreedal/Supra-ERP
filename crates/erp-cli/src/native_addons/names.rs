@@ -35,6 +35,7 @@ pub const LINKED: &[&str] = &[
     "report_designer",
     "view_editor",
     "reporting",
+    "account_dividend",
     "account_reporting",
     "stock",
     "stock_barcode",

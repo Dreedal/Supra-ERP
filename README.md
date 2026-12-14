@@ -96,7 +96,7 @@ Change the initial password. For a shared deployment, configure HTTPS, separate 
 
 ## What works today
 
-The [addon catalog](addons/README.md) lists 105 addons, including applications, integrations and developer examples. Each database has its own selection. Open **Apps** to install the workflows your team needs. For example, start with Purchase to compare quotations. Add Purchase Stock to receive an order, then Purchase Bill Matching to compare the order, receipt and vendor bill.
+The [addon catalog](addons/README.md) lists 106 addons, including applications, integrations and developer examples. Each database has its own selection. Open **Apps** to install the workflows your team needs. For example, start with Purchase to compare quotations. Add Purchase Stock to receive an order, then Purchase Bill Matching to compare the order, receipt and vendor bill.
 
 ### Sales, marketing and customer service
 
@@ -115,6 +115,7 @@ The [addon catalog](addons/README.md) lists 105 addons, including applications, 
 | Inventory | Receive, transfer and deliver stock. Use Stock Barcode to scan receipts or count inventory, and Stock Card to trace a product's opening balance, movements and closing quantity for a warehouse. [Stock Barcode](addons/stock_barcode/) · [Stock Card](addons/stock_card/) |
 | Manufacturing | Choose an effective bill of materials or recipe, release the order and record component consumption and finished output. The Manufacturing Suite adds capacity planning, shop-floor barcode entry, inspection, subcontracting and lot traceability. [Manufacturing guide](docs/manufacturing.md) |
 | Accounting and reporting | Allocate a vendor bill across cost centers and projects, post it, and match its payment on a bank statement. Review aged receivables and the trial balance. At period close, post due deferrals in a batch and reconcile remaining balances to journal entries as of a chosen date. [Deferrals](docs/feature-settings.md#deferrals) · [Analytic dimensions](docs/analytic-dimensions.md) · [Financial reports](docs/workspace.md#check-a-financial-report) |
+| [Shareholders and dividends](addons/account_dividend/README.md) | Record dated ownership, check group and outside interests, and post an approved cash dividend by legal shareholder. Trace the gross split through a holding company without creating duplicate payables. |
 
 ### People, projects and shared records
 

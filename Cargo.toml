@@ -44,6 +44,7 @@ members = [
     "addons/account",
     "addons/account_mail",
     "addons/account_deferral_scheduler",
+    "addons/account_dividend",
     "addons/purchase",
     "addons/purchase_mail",
     "addons/purchase_payment_status",
@@ -216,6 +217,7 @@ erp-addon-analytic = { path = "addons/analytic" }
 erp-addon-account = { path = "addons/account" }
 erp-addon-account-mail = { path = "addons/account_mail" }
 erp-addon-account-deferral-scheduler = { path = "addons/account_deferral_scheduler" }
+erp-addon-account-dividend = { path = "addons/account_dividend" }
 erp-addon-purchase = { path = "addons/purchase" }
 erp-addon-purchase-mail = { path = "addons/purchase_mail" }
 erp-addon-purchase-payment-status = { path = "addons/purchase_payment_status" }

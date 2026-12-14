@@ -1571,6 +1571,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "erp-addon-account-dividend"
+version = "1.1.0"
+dependencies = [
+ "erp-addon-account",
+ "erp-addon-base",
+ "erp-sdk",
+]
+
+[[package]]
 name = "erp-addon-account-mail"
 version = "1.1.0"
 dependencies = [
@@ -2641,6 +2650,7 @@ dependencies = [
  "deadpool-postgres",
  "erp-addon-account",
  "erp-addon-account-deferral-scheduler",
+ "erp-addon-account-dividend",
  "erp-addon-account-mail",
  "erp-addon-account-reporting",
  "erp-addon-ai-base",
@@ -3229,6 +3239,7 @@ version = "1.1.0"
 dependencies = [
  "erp-addon-account",
  "erp-addon-account-deferral-scheduler",
+ "erp-addon-account-dividend",
  "erp-addon-account-reporting",
  "erp-addon-analytic",
  "erp-addon-base",
