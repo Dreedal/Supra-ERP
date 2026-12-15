@@ -469,6 +469,14 @@ pub struct PurchaseRequestLine {
         string = "Unit"
     )]
     pub uom_id: Option<RecId>,
+    /// Inventory, packaging and applicable supplier units.
+    #[field(
+        many2many,
+        comodel = "uom.uom",
+        compute = "_compute_allowed_uom_ids",
+        string = "Allowed Units"
+    )]
+    pub allowed_uom_ids: Vec<RecId>,
     #[field(
         float,
         digits = "Product Unit",
@@ -507,6 +515,31 @@ pub struct PurchaseRequestLine {
 
 #[methods(PurchaseRequestLine, addon = "purchase")]
 impl PurchaseRequestLine {
+    #[compute(depends = ["product_id", "product_id.uom_id", "product_id.uom_ids", "product_id.extra_uom_ids", "company_id", "product_id.seller_ids.product_id", "product_id.seller_ids.company_id", "product_id.seller_ids.uom_id"], depends_context = ["uid", "allowed_company_ids"])]
+    async fn _compute_allowed_uom_ids(
+        this: &RecordSet<PurchaseRequestLine>,
+        tx: &mut Transaction,
+        out: &mut Assign<'_, PurchaseRequestLine>,
+    ) -> Result<()> {
+        for (index, line) in this.as_records().iter().enumerate() {
+            let units = erp_addon_product::packaging::OrderUnits::Purchase
+                .allowed(tx, &line)
+                .await?;
+            out.set(index, PurchaseRequestLine::ALLOWED_UOM_IDS, units)?;
+        }
+        Ok(())
+    }
+
+    #[constrains("product_id", "uom_id")]
+    async fn _check_order_unit(
+        this: &RecordSet<PurchaseRequestLine>,
+        tx: &mut Transaction,
+    ) -> Result<()> {
+        erp_addon_product::packaging::OrderUnits::Purchase
+            .check(tx, this.as_records())
+            .await
+    }
+
     #[constrains("analytic_account_id")]
     async fn _check_feature_analytic_account_id(
         this: &RecordSet<PurchaseRequestLine>,
@@ -675,7 +708,7 @@ impl PurchaseRequestLine {
     async fn write(
         this: &RecordSet<PurchaseRequestLine>,
         tx: &mut Transaction,
-        vals: RawVals,
+        mut vals: RawVals,
         sup: Super,
     ) -> Result<()> {
         if ["request_id", "company_id", "currency_id"]
@@ -687,6 +720,17 @@ impl PurchaseRequestLine {
             ));
         }
         check_line_edit(tx, this).await?;
+        if !vals.contains("uom_id")
+            && let Some(Cell::Id(product)) = vals.get("product_id")
+        {
+            let unit = this
+                .env()
+                .records("product.product")?
+                .browse([*product])?
+                .cell(tx, "uom_id")
+                .await?;
+            vals.insert("uom_id".into(), unit);
+        }
         sup.call(tx, this.as_records(), (vals,)).await
     }
     #[method(override)]

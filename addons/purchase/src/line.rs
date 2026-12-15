@@ -116,6 +116,14 @@ pub struct PurchaseOrderLine {
     /// The unit of the quantity and the price; the product's unit when none is given.
     #[field(many2one, comodel = "uom.uom", ondelete = "restrict", string = "Unit")]
     pub uom_id: Option<RecId>,
+    /// Inventory, packaging and applicable supplier units.
+    #[field(
+        many2many,
+        comodel = "uom.uom",
+        compute = "_compute_allowed_uom_ids",
+        string = "Allowed Units"
+    )]
+    pub allowed_uom_ids: Vec<RecId>,
     /// The date the goods are expected: the order deadline plus the vendor's lead time.
     #[field(datetime, index = true, copy = false, string = "Expected Arrival")]
     pub date_planned: Option<DateTime>,
@@ -333,6 +341,21 @@ pub struct PurchaseOrderLine {
 
 #[methods(PurchaseOrderLine, addon = "purchase")]
 impl PurchaseOrderLine {
+    #[compute(depends = ["product_id", "product_id.uom_id", "product_id.uom_ids", "product_id.extra_uom_ids", "company_id", "product_id.seller_ids.product_id", "product_id.seller_ids.company_id", "product_id.seller_ids.uom_id"], depends_context = ["uid", "allowed_company_ids"])]
+    async fn _compute_allowed_uom_ids(
+        this: &RecordSet<PurchaseOrderLine>,
+        tx: &mut Transaction,
+        out: &mut Assign<'_, PurchaseOrderLine>,
+    ) -> Result<()> {
+        for (index, line) in this.as_records().iter().enumerate() {
+            let units = erp_addon_product::packaging::OrderUnits::Purchase
+                .allowed(tx, &line)
+                .await?;
+            out.set(index, PurchaseOrderLine::ALLOWED_UOM_IDS, units)?;
+        }
+        Ok(())
+    }
+
     #[constrains("display_type", "tax_ids")]
     async fn _check_display_taxes(
         this: &RecordSet<PurchaseOrderLine>,
@@ -517,6 +540,9 @@ impl PurchaseOrderLine {
             }
         }
         let lines = sup.call(tx, this.as_records(), (vals_list,)).await?;
+        erp_addon_product::packaging::OrderUnits::Purchase
+            .check(tx, &lines)
+            .await?;
         sync_lines(tx, &env, &lines).await?;
         refuse_unapproved_raise(tx, &env, &heads, &before).await?;
         let confirmed_orders: Vec<i64> = heads
@@ -836,6 +862,11 @@ async fn write_lines(
         for id in lines.ids() {
             refill_for_product(tx, &env, &heads[&orders[&id]], id, &written).await?;
         }
+    }
+    if written.contains("product_id") || written.contains("uom_id") {
+        erp_addon_product::packaging::OrderUnits::Purchase
+            .check(tx, lines)
+            .await?;
     }
     if reprice {
         for id in lines.ids() {

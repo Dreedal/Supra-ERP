@@ -293,6 +293,42 @@ struct World {
     customer: i64,
 }
 
+/// Enable the same group implication as the multi-unit setting and register the test packaging.
+async fn allow_packaging(tx: &mut Transaction, product: i64, unit: i64) {
+    let internal = xmlid(tx, "base", "group_user").await;
+    let feature = xmlid(tx, "uom", "group_uom").await;
+    tx.env()
+        .records("res.groups")
+        .unwrap()
+        .browse([internal])
+        .unwrap()
+        .write(
+            tx,
+            RawVals::new().set_commands("implied_ids", [Command::link(id(feature))]),
+        )
+        .await
+        .unwrap();
+    tx.env()
+        .records("uom.uom")
+        .unwrap()
+        .browse([unit])
+        .unwrap()
+        .write(tx, RawVals::new().set_cell("active", Cell::Bool(true)))
+        .await
+        .unwrap();
+    tx.env()
+        .records("product.product")
+        .unwrap()
+        .browse([product])
+        .unwrap()
+        .write(
+            tx,
+            RawVals::new().set_commands("uom_ids", [Command::link(id(unit))]),
+        )
+        .await
+        .unwrap();
+}
+
 async fn world(tx: &mut Transaction) -> World {
     let company = xmlid(tx, "base", "main_company").await;
     let customer = partner(

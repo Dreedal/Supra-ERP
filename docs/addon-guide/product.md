@@ -400,10 +400,12 @@ unlinked, or archived when something still refers to them. An active variant com
 Templates own `uom_ids`; variants own `extra_uom_ids`. Native methods in
 `erp_addon_product::packaging` expose `_get_available_uoms`, `_get_main_uom` and
 `_has_multiple_uoms` through ordinary addon dispatch. Empty template input has no
-available units. Combos never report multiple-unit support. Global multi-unit
-feature state comes from the designated superuser's effective `uom.group_uom`
-membership through UoM's `_is_uom_feature_enabled` hook; a caller's membership is
-not the global setting. This classification grants no extra model access.
+available units. Combos never report multiple-unit support. Enable **Multiple
+measurement units** under Purchase settings and select **Additional Units** on
+the product. Each unit must convert to the inventory unit. UoM's
+`_is_uom_feature_enabled` checks the global setting on the internal user group
+and preserves existing installations that enable `uom.group_uom` through the
+system user. The setting grants no extra model access.
 
 Before replacing a template's main unit, product checks caller write authority,
 registers the target unit, then calls variant `_update_uom(to_uom_id)` with

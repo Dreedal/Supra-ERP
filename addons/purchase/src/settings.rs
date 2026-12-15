@@ -97,12 +97,20 @@ fn setup_links() -> Result<Vec<PanelItemDecl>> {
     .collect()
 }
 
-const GROUP_TOGGLES: &[(&str, &str, &str, &str)] = &[(
-    "purchase.group_warning_purchase",
-    "Warnings",
-    "Orders",
-    crate::WARNING_GROUP,
-)];
+const GROUP_TOGGLES: &[(&str, &str, &str, &str)] = &[
+    (
+        "purchase.group_warning_purchase",
+        "Warnings",
+        "Orders",
+        crate::WARNING_GROUP,
+    ),
+    (
+        "purchase.group_uom",
+        "Multiple measurement units",
+        "Products",
+        "uom.group_uom",
+    ),
+];
 
 fn group_toggles() -> Result<Vec<PanelItemDecl>> {
     GROUP_TOGGLES
@@ -542,7 +550,7 @@ mod tests {
     fn module_toggles_declare_existing_addons_for_administrators() {
         use erp_sdk::settings::PanelItemKind;
         let items = panel_items().unwrap();
-        assert_eq!(items.len(), 8);
+        assert_eq!(items.len(), 9);
         let mut keys = std::collections::BTreeSet::new();
         for item in &items {
             assert!(keys.insert(item.key()), "duplicate key {}", item.key());
@@ -564,15 +572,26 @@ mod tests {
             .collect();
         assert_eq!(
             group_items,
-            [(
-                "purchase.group_warning_purchase",
-                "Orders",
-                "Warnings",
-                crate::WARNING_GROUP,
-                vec!["base.group_system".to_string()],
-                None,
-                100,
-            )]
+            [
+                (
+                    "purchase.group_warning_purchase",
+                    "Orders",
+                    "Warnings",
+                    crate::WARNING_GROUP,
+                    vec!["base.group_system".to_string()],
+                    None,
+                    100,
+                ),
+                (
+                    "purchase.group_uom",
+                    "Products",
+                    "Multiple measurement units",
+                    "uom.group_uom",
+                    vec!["base.group_system".to_string()],
+                    None,
+                    100,
+                )
+            ]
         );
         let toggles: Vec<_> = items
             .iter()
