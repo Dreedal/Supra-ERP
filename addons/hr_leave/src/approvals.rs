@@ -55,7 +55,13 @@ async fn route(tx: &mut Transaction, source: &Records, change: RouteChange) -> R
             }
             documents::restore(tx, source, company, requester, &title, &stages, &completed).await?;
         }
-        RouteChange::Refresh => documents::refresh(tx, source, owner, &stages).await?,
+        RouteChange::Refresh => {
+            documents::refresh(tx, source, owner, &stages).await?;
+            // A manager's user can change without changing parent_id. Refresh the flags
+            // here so reading a leave form never has to follow a foreign manager's user.
+            tx.invalidate_records(source, Some(&["may_review", "approval_visible"]))
+                .await?;
+        }
     }
     Ok(())
 }
@@ -116,7 +122,7 @@ async fn restore_pending_approvals(
 use crate::models::Request;
 #[methods(Request, addon = "hr_leave")]
 impl Request {
-    #[compute(depends=["has_approval","state","employee_id.user_id","employee_id.parent_id.user_id"],depends_context=["uid","allowed_company_ids"])]
+    #[compute(depends=["has_approval","state","employee_id.user_id","employee_id.parent_id"],depends_context=["uid","allowed_company_ids"])]
     async fn _approval_visible(
         this: &RecordSet<Request>,
         tx: &mut Transaction,

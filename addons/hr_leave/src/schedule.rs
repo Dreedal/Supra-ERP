@@ -48,7 +48,8 @@ pub(crate) async fn actor(tx: &mut Transaction, env: &Env, employee: i64) -> Res
     let rows = tx
         .query(
             "SELECT e.user_id::bigint, m.user_id::bigint
-           FROM hr_employee e LEFT JOIN hr_employee m ON e.parent_id=m.id
+           FROM hr_employee e
+           LEFT JOIN hr_employee m ON e.parent_id=m.id AND m.company_id=e.company_id
           WHERE e.company_id=$1 AND e.id=$2",
             &[&company, &employee],
         )
