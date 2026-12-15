@@ -54,7 +54,8 @@ async fn resolve(
                     AND u.id IS DISTINCT FROM e.user_id
                     AND (u.partner_id IS NULL OR (
                         u.partner_id IS DISTINCT FROM e.work_contact_id
-                        AND u.partner_id IS DISTINCT FROM owner.partner_id))
+                        AND u.partner_id IS DISTINCT FROM owner.partner_id)),
+                    e.company_id::bigint
                FROM hr_employee e
                CROSS JOIN LATERAL (VALUES ('expense', e.expense_reviewer_id),
                                           ('leave', e.leave_reviewer_id),
@@ -80,9 +81,13 @@ async fn resolve(
         if let Some(id) = reviewer {
             let eligible: bool = row.try_get(2).map_err(db)?;
             let user = UserId::new(id)?;
+            // The caller may have several companies selected. Resolve the
+            // reviewer's group in the employee's company alone.
+            let company: i64 = row.try_get(3).map_err(db)?;
+            let scope = env.with_context_replaced(Context::new().with_company_id(company));
             if !eligible
                 || user == SUPERUSER_ID
-                || !tx.user_has_group(&env, user, "base.group_user").await?
+                || !tx.user_has_group(&scope, user, "base.group_user").await?
             {
                 return Err(Error::validation(
                     "Choose another active internal reviewer with access to the employee's company.",

@@ -26,6 +26,13 @@ fn only_hr_administrators_configure_independent_employee_reviewers() {
         let mut tx = erp_testkit::begin_audited_fixture(&orm, SUPERUSER_ID)
             .await
             .unwrap();
+        let currency = cell(&mut tx, "res.company", company, "currency_id").await;
+        let second = create(
+            &mut tx,
+            "res.company",
+            named("Additional office").set_cell("currency_id", currency),
+        )
+        .await;
         let admin = create(
             &mut tx,
             "res.users",
@@ -34,7 +41,10 @@ fn only_hr_administrators_configure_independent_employee_reviewers() {
                 .set_cell("company_id", Cell::Id(company))
                 .set_commands(
                     "company_ids",
-                    [Command::Set(vec![RecId::from_real(company).unwrap()])],
+                    [Command::Set(vec![
+                        RecId::from_real(company).unwrap(),
+                        RecId::from_real(second).unwrap(),
+                    ])],
                 )
                 .set_commands(
                     "group_ids",
@@ -57,8 +67,14 @@ fn only_hr_administrators_configure_independent_employee_reviewers() {
             .unwrap();
         tx.commit().await.unwrap();
 
+        // The reviewer works in just the employee's company. The administrator
+        // can keep both offices selected for a bulk update.
+        let companies = Value::list([Value::Int(company), Value::Int(second)]);
         let mut tx = orm
-            .begin(erp_sdk::UserId::new(admin).unwrap())
+            .begin_with(
+                erp_sdk::UserId::new(admin).unwrap(),
+                Context::new().with("allowed_company_ids", companies),
+            )
             .await
             .unwrap();
         let rec = records(&tx, "hr.employee", person);
@@ -73,7 +89,14 @@ fn only_hr_administrators_configure_independent_employee_reviewers() {
             );
             assert_eq!(rec.cell(&mut tx, field).await.unwrap(), Cell::Null);
             guarded
-                .write(&mut tx, RawVals::new().set_cell(field, Cell::Id(other)))
+                .web_save_multi(
+                    &mut tx,
+                    vec![erp_sdk::ValueMap::from_iter([(
+                        field.to_owned(),
+                        Value::Int(other),
+                    )])],
+                    erp_orm::Spec::new().field("id"),
+                )
                 .await
                 .unwrap();
             let result = tx
