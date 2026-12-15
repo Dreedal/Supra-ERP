@@ -76,6 +76,30 @@ async fn scenario() {
     let sale = external(&mut setup, "account", "journal_demo_general").await;
     let bank = external(&mut setup, "account", "journal_demo_bank").await;
     let currency = external(&mut setup, "base", "USD").await;
+    let other = create(
+        &mut setup,
+        "res.company",
+        RawVals::new()
+            .set_cell("name", Cell::Str("Other employer".into()))
+            .set_cell("currency_id", Cell::Id(currency)),
+    )
+    .await
+    .int()
+    .unwrap();
+    record(&setup, "res.users", people.reviewer)
+        .write(
+            &mut setup,
+            RawVals::new().set_commands(
+                "company_ids",
+                [Command::link(RecId::from_real(other).unwrap())],
+            ),
+        )
+        .await
+        .unwrap();
+    record(&setup, "hr.employee", people.employee)
+        .write(&mut setup, RawVals::new().set_cell("parent_id", Cell::Null))
+        .await
+        .unwrap();
     let date = Cell::Date(Date::from_ymd(2026, 11, 30).unwrap());
     let category = create(
         &mut setup,
@@ -113,19 +137,143 @@ async fn scenario() {
             .set_cell("amount_total", amount(100)),
     )
     .await;
-    claim
-        .call::<_, ()>(&mut tx, "action_submit", ())
-        .await
-        .unwrap();
+    // No line manager and no explicit reviewer. Submission must roll back.
+    assert!(
+        claim
+            .call::<_, ()>(&mut tx, "action_submit", ())
+            .await
+            .is_err()
+    );
+    assert_eq!(
+        claim.cell(&mut tx, "state").await.unwrap(),
+        Cell::Str("draft".into())
+    );
     let id = claim.int().unwrap();
     tx.commit().await.unwrap();
     drop(tx);
 
-    let mut tx = actor(people.manager).await.unwrap();
+    // The replacement has no accounting grants or employee record. They may
+    // see this claim only once it is submitted and only in its own company.
+    let mut tx = erp_testkit::begin_audited_fixture(&orm, SUPERUSER_ID)
+        .await
+        .unwrap();
+    record(&tx, "hr.employee", people.employee)
+        .write(
+            &mut tx,
+            RawVals::new().set_cell("expense_reviewer_id", Cell::Id(people.reviewer)),
+        )
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+    drop(tx);
+    let mut tx = actor(people.reviewer).await.unwrap();
+    assert!(
+        record(&tx, "hr.expense", id)
+            .cell(&mut tx, "name")
+            .await
+            .is_err()
+    );
+    tx.rollback().await.unwrap();
+    drop(tx);
+    let mut tx = actor(people.claimant).await.unwrap();
     record(&tx, "hr.expense", id)
+        .call::<_, ()>(&mut tx, "action_submit", ())
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+    drop(tx);
+
+    let mut tx = orm
+        .begin_with(
+            UserId::new(people.reviewer).unwrap(),
+            Context::new().with_company_id(other),
+        )
+        .await
+        .unwrap();
+    let claim = record(&tx, "hr.expense", id);
+    assert!(claim.cell(&mut tx, "name").await.is_err());
+    assert!(
+        claim
+            .call::<_, ()>(&mut tx, "action_approve", ())
+            .await
+            .is_err()
+    );
+    tx.rollback().await.unwrap();
+    drop(tx);
+    let mut tx = actor(people.manager).await.unwrap();
+    let claim = record(&tx, "hr.expense", id);
+    assert_eq!(
+        claim.cell(&mut tx, "may_review").await.unwrap(),
+        Cell::Bool(false)
+    );
+    assert!(
+        claim
+            .call::<_, ()>(&mut tx, "action_approve", ())
+            .await
+            .is_err()
+    );
+    tx.rollback().await.unwrap();
+    drop(tx);
+    let mut tx = actor(people.reviewer).await.unwrap();
+    let claim = record(&tx, "hr.expense", id);
+    // Return from the form must navigate to the receipt, since this reviewer
+    // immediately loses access to the employee's restored draft.
+    let (returned, _) = approval_receipt(&mut tx, &claim).await;
+    claim
+        .write(
+            &mut tx,
+            RawVals::new().set_cell("return_reason", Cell::Str("Check travel dates".into())),
+        )
+        .await
+        .unwrap();
+    let action = claim
+        .call::<_, Value>(&mut tx, "action_return", ())
+        .await
+        .unwrap();
+    let action = erp_fields::convert::value_to_json(&action).unwrap();
+    assert_eq!(action["res_model"], "approval.request.view");
+    assert_eq!(action["res_id"], returned);
+    tx.commit().await.unwrap();
+    drop(tx);
+    let mut tx = actor(people.reviewer).await.unwrap();
+    assert!(
+        record(&tx, "hr.expense", id)
+            .cell(&mut tx, "name")
+            .await
+            .is_err()
+    );
+    assert_eq!(
+        record(&tx, "approval.request.view", returned)
+            .cell(&mut tx, "state")
+            .await
+            .unwrap(),
+        Cell::Str("denied".into())
+    );
+    tx.rollback().await.unwrap();
+    drop(tx);
+    let mut tx = actor(people.claimant).await.unwrap();
+    record(&tx, "hr.expense", id)
+        .call::<_, ()>(&mut tx, "action_submit", ())
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+    drop(tx);
+    let mut tx = actor(people.reviewer).await.unwrap();
+    let claim = record(&tx, "hr.expense", id);
+    let (next, review) = approval_receipt(&mut tx, &claim).await;
+    assert_ne!(next, returned);
+    review
         .call::<_, ()>(&mut tx, "action_approve", ())
         .await
         .unwrap();
+    claim
+        .call::<_, ()>(&mut tx, "action_approve", ())
+        .await
+        .unwrap();
+    assert_eq!(
+        claim.cell(&mut tx, "approved_by").await.unwrap(),
+        Cell::Id(people.reviewer)
+    );
     tx.commit().await.unwrap();
     drop(tx);
     let mut tx = actor(people.accountant).await.unwrap();
@@ -189,6 +337,16 @@ async fn scenario() {
     tx.commit().await.unwrap();
     drop(tx);
 
+    let mut tx = actor(people.reviewer).await.unwrap();
+    let p = record(&tx, PAYMENT, first);
+    assert!(p.cell(&mut tx, "name").await.is_err());
+    assert!(
+        p.call::<_, ()>(&mut tx, "action_approve", ())
+            .await
+            .is_err()
+    );
+    tx.rollback().await.unwrap();
+    drop(tx);
     let mut tx = actor(people.claimant).await.unwrap();
     let p = record(&tx, PAYMENT, first);
     assert!(

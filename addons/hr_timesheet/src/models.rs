@@ -11,6 +11,18 @@ pub struct Week {
         readonly
     )]
     pub approval_visible: bool,
+    /// Searchable on submitted weeks without granting access to HR configuration.
+    /// Decisions always resolve the current reviewer from the employee.
+    #[field(
+        many2one,
+        comodel = "res.users",
+        readonly,
+        copy = false,
+        ondelete = "restrict",
+        index = true,
+        string = "Pending reviewer"
+    )]
+    pub pending_reviewer_id: Option<RecId>,
     #[field(char, required, string = "Week")]
     pub name: Option<Arc<str>>,
     #[field(date, required, index = true, string = "Week beginning")]

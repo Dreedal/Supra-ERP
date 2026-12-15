@@ -280,7 +280,7 @@ pub(crate) async fn expense(tx: &mut Transaction, claim: &Records, post: bool) -
     }
     if state.as_ref() != "approved" {
         return Err(Error::user(
-            "Manager approval is required before journal review.",
+            "Expense approval is required before journal review.",
         ));
     }
     let category = claim.related(tx, "category_id").await?;

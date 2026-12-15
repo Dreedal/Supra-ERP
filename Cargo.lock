@@ -1873,6 +1873,7 @@ name = "erp-addon-hr-timesheet"
 version = "1.1.0"
 dependencies = [
  "erp-addon-analytic",
+ "erp-addon-hr",
  "erp-sdk",
 ]
 

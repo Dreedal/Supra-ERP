@@ -207,7 +207,7 @@ pub struct Expense {
     pub receipt_name: Option<Arc<str>>,
     #[field(text, string = "Reason for returning")]
     pub return_reason: Option<Arc<str>>,
-    #[field(selection, required, readonly, copy = false, default = "draft", tracking = true, selection = [("draft", "Draft"), ("submitted", "Awaiting manager"), ("approved", "Awaiting Finance"), ("posted", "Posted"), ("reversed", "Reversed")], string = "Status")]
+    #[field(selection, required, readonly, copy = false, default = "draft", tracking = true, selection = [("draft", "Draft"), ("submitted", "Awaiting review"), ("approved", "Awaiting Finance"), ("posted", "Posted"), ("reversed", "Reversed")], string = "Status")]
     pub state: Option<Arc<str>>,
     #[field(
         many2one,

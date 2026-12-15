@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use crate::schedule::db;
 use erp_addon_approvals::documents::{self, Stage};
-use erp_sdk::prelude::*;
+use erp_addon_hr::employee::{ReviewKind, reviewer_for};
+use erp_sdk::{PrincipalKind, prelude::*};
 
 enum RouteChange {
     Submit,
@@ -14,10 +15,9 @@ async fn route(tx: &mut Transaction, source: &Records, change: RouteChange) -> R
     tx.flush_model(source.model_id()).await?;
     let row = tx
         .query(
-            "SELECT r.company_id::bigint, e.user_id::bigint, m.user_id::bigint,
+            "SELECT r.company_id::bigint, e.user_id::bigint, e.id::bigint,
                 r.create_uid::bigint, r.additional_hr, r.state, r.first_approver_id::bigint, COALESCE(r.hr_first,false)
-           FROM hr_leave_request r JOIN hr_employee e ON e.id=r.employee_id
-           LEFT JOIN hr_employee m ON m.id=e.parent_id AND m.company_id=r.company_id
+           FROM hr_leave_request r JOIN hr_employee e ON e.id=r.employee_id AND e.company_id=r.company_id
           WHERE r.id=$1",
             &[&id],
         )
@@ -27,14 +27,22 @@ async fn route(tx: &mut Transaction, source: &Records, change: RouteChange) -> R
         .ok_or_else(|| Error::missing("Leave request no longer exists."))?;
     let company = row.try_get(0).map_err(db)?;
     let owner: Option<i64> = row.try_get(1).map_err(db)?;
-    let manager: Option<i64> = row.try_get(2).map_err(db)?;
+    let employee = row.try_get(2).map_err(db)?;
     let creator: Option<i64> = row.try_get(3).map_err(db)?;
     let second: Option<bool> = row.try_get(4).map_err(db)?;
     let state: String = row.try_get(5).map_err(db)?;
     let first_signed: Option<i64> = row.try_get(6).map_err(db)?;
     let hr_first: bool = row.try_get(7).map_err(db)?;
-    let mut stages = vec![match manager.filter(|_| !hr_first) {
-        Some(user) => Stage::user("Line manager", user),
+    let reviewer = if hr_first {
+        None
+    } else if state == "hr" {
+        // A reassignment cannot alter the completed first step.
+        first_signed
+    } else {
+        reviewer_for(tx, employee, company, ReviewKind::Leave).await?
+    };
+    let mut stages = vec![match reviewer {
+        Some(user) => Stage::user("Leave reviewer", user),
         None => Stage::group("HR review", "hr.group_hr_user"),
     }];
     if second == Some(true) {
@@ -45,7 +53,11 @@ async fn route(tx: &mut Transaction, source: &Records, change: RouteChange) -> R
     match change {
         RouteChange::Submit => {
             erp_addon_approvals::native::ensure_no_overlap(tx, "hr.leave.request", company).await?;
-            documents::submit(tx, source, company, requester, &title, &stages).await?;
+            let request =
+                documents::submit(tx, source, company, requester, &title, &stages).await?;
+            if reviewer.is_some() && source.env().principal().kind() != PrincipalKind::System {
+                erp_addon_approvals::native::ensure_reviewer(tx, request, "leave reviewer").await?;
+            }
         }
         RouteChange::Restore => {
             let mut completed = Vec::new();
@@ -57,9 +69,8 @@ async fn route(tx: &mut Transaction, source: &Records, change: RouteChange) -> R
         }
         RouteChange::Refresh => {
             documents::refresh(tx, source, owner, &stages).await?;
-            // A manager's user can change without changing parent_id. Refresh the flags
-            // here so reading a leave form never has to follow a foreign manager's user.
-            tx.invalidate_records(source, Some(&["may_review", "approval_visible"]))
+            // An employee's reviewer can change without a reporting line change.
+            tx.invalidate_records(source, Some(&["may_review", "approval_visible", "summary"]))
                 .await?;
         }
     }

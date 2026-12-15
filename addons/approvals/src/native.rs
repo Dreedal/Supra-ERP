@@ -42,7 +42,7 @@ const ADAPTERS: &[Adapter] = &[
         model: "hr.timesheet.week",
         key: "approvals.timesheets",
         label: "Weekly timesheets",
-        stage: "Direct manager",
+        stage: "Timesheet reviewer",
         action: "decide",
     },
     Adapter {
@@ -378,7 +378,7 @@ impl RequestWindow {
     ) -> Result<()> {
         if model != "hr.timesheet.week" {
             return Err(Error::validation(
-                "Only weekly timesheet reviews follow the direct manager.",
+                "Only weekly timesheet reviews use this reviewer refresh.",
             ));
         }
         let source = source(this.env(), tx, &model, id).await?;
