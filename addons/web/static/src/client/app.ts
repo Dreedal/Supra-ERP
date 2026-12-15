@@ -849,6 +849,7 @@ export class HumanApp {
       screenModel: () => this.screenModel,
       screenSelection: () => this.listSelection?.() ?? [],
       screenActions: () => screenActions(this.content, screenActive),
+      hasApp: module => this.rootMenuIds.some(id => this.menus.get(id)?.module === module),
       findMenus: query => !query.trim() ? [] : searchMenus(this.menuDestinations, query).slice(0, 6).map(entry => ({
         label: entry.path,
         open: () => {
@@ -1520,7 +1521,9 @@ export class HumanApp {
     this.rootMenuIds = displayRoots;
     // Settings identity ties follow server order, independent of a personal home-menu reorder.
     this.settingsRootMenuIds = serverRoots;
-    if (refreshHeader || this.approvalsMenu()) this.renderHeader(this.headerBootstrap);
+    if (refreshHeader || this.approvalsMenu() || systrayItems.entries().some(([, item]) => item.requiresApp)) {
+      this.renderHeader(this.headerBootstrap);
+    }
     this.headerMenuSearchReady?.();
   }
 
