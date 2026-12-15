@@ -17,6 +17,7 @@ mod fiscal;
 mod ledger;
 pub mod lifecycle;
 mod migrations;
+mod product;
 mod production;
 mod profile;
 mod publication;

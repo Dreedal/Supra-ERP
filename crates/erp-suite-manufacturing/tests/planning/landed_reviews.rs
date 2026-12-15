@@ -3,6 +3,7 @@ use super::*;
 use erp_addon_account::fiscal::{
     calendar::FiscalYearEnd, ensure_periods_with, settings::FiscalCalendar,
 };
+use erp_fields::Decimal;
 use erp_orm::{BeginOptions, Context};
 
 async fn product(tx: &mut Transaction, name: &str, stock: bool) -> i64 {
@@ -251,6 +252,103 @@ async fn receive(tx: &mut Transaction, company: i64, item: i64) -> i64 {
 }
 
 #[test]
+fn product_cost_uses_the_current_company_pool_and_preserves_the_manual_fallback() {
+    run(|| async {
+        let (_db, initial) = installed(&["valuation"], false).await;
+        let mut tx = erp_testkit::begin_audited_fixture(&initial, SUPERUSER_ID)
+            .await
+            .unwrap();
+        let company = xid(&mut tx, "base", "main_company").await;
+        ensure_admin(&mut tx, company).await;
+        let today = erp_addon_base::company_calendar::business_date(&mut tx, company)
+            .await
+            .unwrap();
+        book(&mut tx, company, today, "fifo").await;
+        let layered = product(&mut tx, "Layered component", true).await;
+        let empty = product(&mut tx, "Depleted component", true).await;
+        let free = product(&mut tx, "Donated component", true).await;
+        let standard = product(&mut tx, "Standard component", true).await;
+        let variants = tx
+            .env()
+            .with_company(company)
+            .unwrap()
+            .records("product.product")
+            .unwrap()
+            .browse([empty, standard, layered, free])
+            .unwrap();
+        variants
+            .write(
+                &mut tx,
+                RawVals::new().set_cell("standard_price", Cell::Decimal(5.into())),
+            )
+            .await
+            .unwrap();
+        let costs: Vec<Decimal> = variants
+            .call(&mut tx, "_get_standard_price", ())
+            .await
+            .unwrap();
+        assert_eq!(costs, [Decimal::from(5); 4]);
+
+        // A primary balance of ten FIFO units after a bill adjustment, a depleted pool,
+        // a free receipt and a standard-valued pool. A real zero is a cost, not a fallback.
+        tx.execute(
+            "INSERT INTO stock_cost_pool(company_id,book_id,product_id,asset_account_id,method,quantity,value,last_date)
+             SELECT b.company_id,b.id,x.product,b.asset_id,x.method,x.qty,x.value,b.effective_from
+             FROM stock_posting_book b CROSS JOIN (VALUES
+               ($2::bigint,'fifo',10,250),($3::bigint,'fifo',0,0),
+               ($4::bigint,'average',1,0),($5::bigint,'standard',4,64)
+             ) x(product,method,qty,value) WHERE b.company_id=$1 AND b.published AND b.purpose='primary'",
+            &[&company, &layered, &empty, &free, &standard],
+        ).await.unwrap();
+        let costs: Vec<Decimal> = variants
+            .call(&mut tx, "_get_standard_price", ())
+            .await
+            .unwrap();
+        assert_eq!(costs, [5, 16, 25, 0].map(Decimal::from));
+        let item = variants.browse([layered]).unwrap();
+        assert_eq!(
+            item.cell(&mut tx, "standard_price").await.unwrap(),
+            Cell::Decimal(5.into())
+        );
+        let currency = tx
+            .env()
+            .records("res.company")
+            .unwrap()
+            .browse([company])
+            .unwrap()
+            .cell(&mut tx, "currency_id")
+            .await
+            .unwrap();
+        let other = create(
+            &mut tx,
+            "res.company",
+            RawVals::new()
+                .set_cell("name", Cell::Str("Second inventory company".into()))
+                .set_cell("currency_id", currency),
+        )
+        .await
+        .int()
+        .unwrap();
+        let elsewhere = tx
+            .env()
+            .with_company(other)
+            .unwrap()
+            .records("product.product")
+            .unwrap()
+            .browse([layered])
+            .unwrap();
+        assert_eq!(
+            elsewhere.cell(&mut tx, "inventory_cost").await.unwrap(),
+            Cell::Decimal(Decimal::ZERO)
+        );
+        assert_eq!(
+            item.cell(&mut tx, "inventory_cost").await.unwrap(),
+            Cell::Decimal(25.into())
+        );
+    });
+}
+
+#[test]
 fn landed_charges_close_only_after_shared_approval_and_withdrawal_retires_the_old_request() {
     run(|| async {
         let (db, initial) =
@@ -385,6 +483,23 @@ fn landed_charges_close_only_after_shared_approval_and_withdrawal_retires_the_ol
             .unwrap()[0]
             .get(0);
         assert_ne!(first, current);
+        let variant = tx
+            .env()
+            .with_company(company)
+            .unwrap()
+            .records("product.product")
+            .unwrap()
+            .browse([item])
+            .unwrap();
+        let template = variant.related(&mut tx, "product_tmpl_id").await.unwrap();
+        assert_eq!(
+            variant.cell(&mut tx, "inventory_cost").await.unwrap(),
+            Cell::Decimal(25.into())
+        );
+        assert_eq!(
+            template.cell(&mut tx, "standard_price").await.unwrap(),
+            Cell::Decimal(25.into())
+        );
         let review = inbox(&mut tx, "stock.cost.adjustment", current).await;
         review
             .call::<_, ()>(&mut tx, "action_approve", ())
@@ -410,6 +525,15 @@ fn landed_charges_close_only_after_shared_approval_and_withdrawal_retires_the_ol
              &[&id,&preparer,&manager],
         ).await.unwrap();
         assert_eq!(posted.len(), 1);
+        // The same transaction must see the approved freight in both product views.
+        assert_eq!(
+            variant.cell(&mut tx, "inventory_cost").await.unwrap(),
+            Cell::Decimal(28.into())
+        );
+        assert_eq!(
+            template.cell(&mut tx, "standard_price").await.unwrap(),
+            Cell::Decimal(28.into())
+        );
         tx.commit().await.unwrap();
     });
 }

@@ -344,7 +344,7 @@ Performance and persistent-fence storage costs are unmeasured and deferred to mi
 <a id="boundary-hook-n6"></a>
 ## Boundary Hook N6: the cost method
 
-Cost valuation addons (`stock_account`, `erp-stockval`) supply `standard_price` per row without writing the product
+The `valuation` addon supplies `standard_price` per row without writing the product
 row on every receipt. The hook is an ordinary overridable model method on `product.product`:
 
 ```rust
@@ -378,8 +378,12 @@ pricelist rules (no fallback to the template cost when the variant cost is 0). C
 Limit: a direct read of the `standard_price` field of a variant is the stored value; code that needs the valued cost
 must call the method.
 
-`standard_price` is a plain stored float for now. Odoo stores it per company (SPEC-PRODUCT-061); the ORM does not yet
-store a numeric value in a company-dependent column, so that case is open.
+The variant form labels the stored company-specific `standard_price` as **Fallback Cost** when
+`valuation` is installed. **Cost** (`inventory_cost`) and the template cost use the active company's
+effective, published primary book. With positive stock, the hook divides total carrying value by total
+quantity across warehouses. Free stock can have a cost of zero. An empty or missing pool uses the
+fallback. FIFO issues still consume their layers, and standard-cost postings still use the approved
+dated standard and book variances independently.
 
 <a id="variant-limit"></a>
 ## Variant limit and lazy generation

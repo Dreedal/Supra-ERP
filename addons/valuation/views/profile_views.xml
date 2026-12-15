@@ -243,11 +243,25 @@
   <record id="menu_posting_preview" model="ir.ui.menu">
     <field name="web_icon">lucide:search</field>
   </record>
+  <record id="view_variant_inventory_cost_list" model="ir.ui.view">
+    <field name="name">product.variant.inventory.cost.list</field>
+    <field name="model">product.product</field>
+    <field name="inherit_id" ref="product.product_product_tree_view"/>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='standard_price']" position="replace">
+        <field name="inventory_cost"/>
+      </xpath>
+    </field>
+  </record>
   <record id="view_variant_posting_preview" model="ir.ui.view">
     <field name="name">product.variant.inventory.posting.preview</field>
     <field name="model">product.product</field>
     <field name="inherit_id" ref="product.product_normal_form_view"/>
     <field name="arch" type="xml">
+      <xpath expr="//field[@name='standard_price']" position="replace">
+        <field name="inventory_cost" readonly="1"/>
+        <field name="standard_price" string="Fallback Cost"/>
+      </xpath>
       <xpath expr="//sheet" position="before">
         <header>
           <button type="object" name="action_preview_inventory_posting" string="Preview posting accounts" groups="account.group_account_readonly"/>
