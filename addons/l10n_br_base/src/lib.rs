@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Brazilian localization base: CNPJ/CPF validation, fiscal regime (CRT), IE/IM, CNAE and IBGE codes.
+//! Brazilian localization base: CNPJ/CPF validation, fiscal regime (CRT), IE/IM, CNAE and IBGE codes,
+//! plus model extensions for `res.partner` and `res.company`.
+
+use erp_addon_base::{ResCompany, ResPartner};
+use erp_sdk::prelude::*;
 
 erp_sdk::addon!(name = "l10n_br_base", depends = ["base"]);
 
@@ -10,6 +14,55 @@ pub enum RegimeTributario {
     SimplesExcessoSublimite = 2,
     RegimeNormal = 3,
     Mei = 4,
+}
+
+/// Campos fiscais brasileiros no cadastro de parceiros (`res.partner`).
+#[extend(ResPartner, addon = "l10n_br_base")]
+pub struct ResPartnerBr {
+    #[field(char, index = "btree_not_null", string = "CNPJ / CPF")]
+    pub l10n_br_cnpj_cpf: Option<Arc<str>>,
+    #[field(char, string = "Inscrição Estadual")]
+    pub l10n_br_ie: Option<Arc<str>>,
+    #[field(char, string = "Inscrição Municipal")]
+    pub l10n_br_im: Option<Arc<str>>,
+    #[field(char, string = "Inscrição SUFRAMA")]
+    pub l10n_br_suframa: Option<Arc<str>>,
+    #[field(char, string = "Código IBGE Município")]
+    pub l10n_br_ibge_code: Option<Arc<str>>,
+    #[field(
+        selection,
+        selection = [
+            ("1", "1 - Contribuinte ICMS"),
+            ("2", "2 - Contribuinte Isento de IE"),
+            ("9", "9 - Não Contribuinte")
+        ],
+        default = "9",
+        string = "Indicador IE Destinatário"
+    )]
+    pub l10n_br_indicador_ie: Option<Arc<str>>,
+}
+
+/// Campos fiscais brasileiros no cadastro de empresas (`res.company`).
+#[extend(ResCompany, addon = "l10n_br_base")]
+pub struct ResCompanyBr {
+    #[field(
+        selection,
+        selection = [
+            ("1", "1 - Simples Nacional"),
+            ("2", "2 - Simples Nacional (Excesso Sublimite)"),
+            ("3", "3 - Regime Normal"),
+            ("4", "4 - MEI")
+        ],
+        default = "3",
+        string = "CRT - Regime Tributário"
+    )]
+    pub l10n_br_crt: Option<Arc<str>>,
+    #[field(char, string = "CNAE Principal")]
+    pub l10n_br_cnae: Option<Arc<str>>,
+    #[field(char, string = "Inscrição Municipal")]
+    pub l10n_br_im: Option<Arc<str>>,
+    #[field(char, string = "Código IBGE Município")]
+    pub l10n_br_ibge_code: Option<Arc<str>>,
 }
 
 /// Remove caracteres não numéricos de um documento brasileiro.
@@ -88,7 +141,7 @@ mod tests {
 
     #[test]
     fn validates_ibge_code() {
-        assert!(is_valid_ibge_municipio("3550308")); // São Paulo
+        assert!(is_valid_ibge_municipio("3550308"));
         assert!(!is_valid_ibge_municipio("9900001"));
         assert!(!is_valid_ibge_municipio("35503"));
     }
