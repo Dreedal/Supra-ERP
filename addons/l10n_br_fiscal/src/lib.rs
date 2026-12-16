@@ -13,7 +13,8 @@ erp_sdk::addon!(
 #[model(
     name = "l10n_br.fiscal.document",
     description = "Documento Fiscal Eletrônico (DF-e)",
-    order = "id desc"
+    order = "id desc",
+    company_access = direct(field = "company_id", branch = "exact", empty = "deny")
 )]
 pub struct L10nBrFiscalDocument {
     #[field(char, required = true, string = "Referência")]

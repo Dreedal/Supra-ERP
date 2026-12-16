@@ -14,7 +14,8 @@ erp_sdk::addon!(
 #[model(
     name = "l10n_br.payment.order",
     description = "Cobrança Brasil (PIX / Boleto / CNAB)",
-    order = "id desc"
+    order = "id desc",
+    company_access = direct(field = "company_id", branch = "exact", empty = "deny")
 )]
 pub struct L10nBrPaymentOrder {
     #[field(char, required = true, string = "Referência")]
