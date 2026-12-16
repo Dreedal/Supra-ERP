@@ -1,0 +1,13 @@
+name = "Brazil Payments (PIX, Boleto & CNAB)"
+summary = "Cobrança via PIX (BR Code EMV), Boleto Bancário e remessa/retorno CNAB 240/400"
+category = "Accounting/Localizations"
+icon = "lucide:qr-code"
+version = "1.0.0"
+license = "MIT OR Apache-2.0"
+author = "SUPRA"
+countries = ["BR"]
+depends = ["base", "account", "l10n_br_base"]
+data = [
+    "views/payment_order_views.xml",
+    "security/ir.access.csv",
+]

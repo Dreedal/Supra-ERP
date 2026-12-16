@@ -104,6 +104,7 @@ members = [
     "addons/l10n_br_base",
     "addons/l10n_br_account",
     "addons/l10n_br_fiscal",
+    "addons/l10n_br_payment",
     "integrations/manufacturing-report-provider",
     # sample WebAssembly addons: Rust code packed as .erpaddon components
     "examples/wasm/sample_library_wasm",

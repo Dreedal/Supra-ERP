@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+<erp>
+  <record id="l10n_br_payment_order_list" model="ir.ui.view">
+    <field name="name">l10n_br.payment.order.list</field>
+    <field name="model">l10n_br.payment.order</field>
+    <field name="arch" type="xml">
+      <list string="Cobranças BR (PIX / Boleto / CNAB)">
+        <field name="name"/>
+        <field name="payment_type"/>
+        <field name="partner_id"/>
+        <field name="amount"/>
+        <field name="pix_txid"/>
+        <field name="nosso_numero"/>
+        <field name="state"/>
+      </list>
+    </field>
+  </record>
+
+  <record id="l10n_br_payment_order_form" model="ir.ui.view">
+    <field name="name">l10n_br.payment.order.form</field>
+    <field name="model">l10n_br.payment.order</field>
+    <field name="arch" type="xml">
+      <form string="Ordem de Cobrança Brasil">
+        <sheet>
+          <div class="oe_title">
+            <h1><field name="name"/></h1>
+          </div>
+          <group>
+            <group>
+              <field name="payment_type"/>
+              <field name="state"/>
+              <field name="amount"/>
+            </group>
+            <group>
+              <field name="partner_id"/>
+              <field name="move_id"/>
+              <field name="company_id"/>
+            </group>
+          </group>
+          <group string="PIX (BR Code)" invisible="payment_type != 'pix'">
+            <field name="pix_key"/>
+            <field name="pix_txid"/>
+            <field name="pix_brcode"/>
+          </group>
+          <group string="Boleto / CNAB" invisible="payment_type == 'pix'">
+            <field name="nosso_numero"/>
+            <field name="boleto_linha_digitavel"/>
+          </group>
+        </sheet>
+      </form>
+    </field>
+  </record>
+
+  <record id="action_l10n_br_payment_order" model="ir.actions.act_window">
+    <field name="name">Cobranças BR (PIX / Boleto)</field>
+    <field name="res_model">l10n_br.payment.order</field>
+    <field name="view_mode">list,form</field>
+  </record>
+
+  <menuitem id="menu_l10n_br_payment_order" name="Cobranças BR (PIX / Boleto)" parent="account.menu_finance" action="action_l10n_br_payment_order" sequence="46"/>
+</erp>

@@ -1,0 +1,4 @@
+id,name,model_id/id,group_id/id,operation,domain
+access_l10n_br_payment_order_readonly,l10n_br.payment.order.readonly,model_l10n_br_payment_order,account.group_account_readonly,r,
+access_l10n_br_payment_order_user,l10n_br.payment.order.user,model_l10n_br_payment_order,account.group_account_user,crud,
+access_l10n_br_payment_order_manager,l10n_br.payment.order.manager,model_l10n_br_payment_order,account.group_account_manager,crud,

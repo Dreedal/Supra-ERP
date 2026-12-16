@@ -1,0 +1,18 @@
+[package]
+name = "erp-addon-l10n-br-payment"
+description = "Brazilian payment methods: PIX BR Code (EMV), Boleto Bancário and CNAB 240/400"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+erp-sdk.workspace = true
+erp-addon-base.workspace = true
+erp-addon-account.workspace = true
+erp-addon-l10n-br-base = { path = "../l10n_br_base" }
+
+[lints]
+workspace = true
