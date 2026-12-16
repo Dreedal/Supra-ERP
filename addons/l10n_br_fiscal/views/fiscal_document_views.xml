@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+<erp>
+  <record id="l10n_br_fiscal_document_list" model="ir.ui.view">
+    <field name="name">l10n_br.fiscal.document.list</field>
+    <field name="model">l10n_br.fiscal.document</field>
+    <field name="arch" type="xml">
+      <list string="Documentos Fiscais (DF-e)">
+        <field name="name"/>
+        <field name="modelo"/>
+        <field name="serie"/>
+        <field name="numero"/>
+        <field name="partner_id"/>
+        <field name="valor_total"/>
+        <field name="chave_acesso"/>
+        <field name="state"/>
+      </list>
+    </field>
+  </record>
+
+  <record id="l10n_br_fiscal_document_form" model="ir.ui.view">
+    <field name="name">l10n_br.fiscal.document.form</field>
+    <field name="model">l10n_br.fiscal.document</field>
+    <field name="arch" type="xml">
+      <form string="Documento Fiscal Eletrônico">
+        <sheet>
+          <div class="oe_title">
+            <h1><field name="name"/></h1>
+          </div>
+          <group>
+            <group>
+              <field name="modelo"/>
+              <field name="ambiente"/>
+              <field name="serie"/>
+              <field name="numero"/>
+              <field name="state"/>
+            </group>
+            <group>
+              <field name="partner_id"/>
+              <field name="move_id"/>
+              <field name="company_id"/>
+              <field name="valor_total"/>
+            </group>
+          </group>
+          <group string="Autorização SEFAZ">
+            <field name="chave_acesso"/>
+            <field name="protocolo"/>
+          </group>
+        </sheet>
+      </form>
+    </field>
+  </record>
+
+  <record id="action_l10n_br_fiscal_document" model="ir.actions.act_window">
+    <field name="name">Documentos Fiscais (DF-e)</field>
+    <field name="res_model">l10n_br.fiscal.document</field>
+    <field name="view_mode">list,form</field>
+  </record>
+
+  <menuitem id="menu_l10n_br_fiscal_document" name="Documentos Fiscais (DF-e)" parent="account.menu_finance" action="action_l10n_br_fiscal_document" sequence="45"/>
+</erp>

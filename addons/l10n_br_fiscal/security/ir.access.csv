@@ -1,0 +1,4 @@
+id,name,model_id/id,group_id/id,operation,domain
+access_l10n_br_fiscal_doc_readonly,l10n_br.fiscal.document.readonly,model_l10n_br_fiscal_document,account.group_account_readonly,r,
+access_l10n_br_fiscal_doc_user,l10n_br.fiscal.document.user,model_l10n_br_fiscal_document,account.group_account_user,crud,
+access_l10n_br_fiscal_doc_manager,l10n_br.fiscal.document.manager,model_l10n_br_fiscal_document,account.group_account_manager,crud,

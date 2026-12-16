@@ -1,0 +1,19 @@
+[package]
+name = "erp-addon-l10n-br-fiscal"
+description = "Brazilian electronic fiscal documents (NF-e 55, NFC-e 65, NFS-e) and SEFAZ access key engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+erp-sdk.workspace = true
+erp-addon-base.workspace = true
+erp-addon-account.workspace = true
+erp-addon-l10n-br-base = { path = "../l10n_br_base" }
+erp-addon-l10n-br-account = { path = "../l10n_br_account" }
+
+[lints]
+workspace = true

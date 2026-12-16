@@ -1,0 +1,13 @@
+name = "Brazil Electronic Fiscal Documents (DF-e)"
+summary = "Emissão e gestão de NF-e (55), NFC-e (65), NFS-e Nacional e geração de chave de acesso SEFAZ"
+category = "Accounting/Localizations"
+icon = "lucide:file-check-2"
+version = "1.0.0"
+license = "MIT OR Apache-2.0"
+author = "SUPRA"
+countries = ["BR"]
+depends = ["base", "account", "l10n_br_base", "l10n_br_account"]
+data = [
+    "views/fiscal_document_views.xml",
+    "security/ir.access.csv",
+]
