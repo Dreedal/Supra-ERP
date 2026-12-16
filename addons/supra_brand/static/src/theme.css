@@ -1,5 +1,5 @@
 /*! SPDX-License-Identifier: MIT OR Apache-2.0 */
-/* SUPRA Clean Canvas — Frameless & Clean Executive Palette */
+/* SUPRA Clean Canvas â€” Frameless & Clean Executive Palette */
 :root[data-office-theme="supra-clean"] {
   color-scheme: light;
   color: var(--text);
@@ -48,4 +48,2386 @@
   --highlight-text: #422006;
   --toggle-thumb: #ffffff;
   --launcher-fg: #ffffff;
+}
+
+:root[data-office-theme="supra-clean"] body {
+  background: var(--canvas);
+  color: var(--text);
+}
+
+:root[data-office-theme="supra-clean"] :is(.primary, .erp-btn-primary, .form-header-btn.erp-button-primary, button.primary) {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+:root[data-office-theme="supra-clean"] :is(.primary, .erp-btn-primary, .form-header-btn.erp-button-primary, button.primary):hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+:root[data-office-theme="supra-clean"] .erp-btn-secondary {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text);
+  box-shadow: none;
+}
+
+:root[data-office-theme="supra-clean"] .erp-btn-secondary:hover:not(:disabled) {
+  background: var(--surface-subtle);
+  border-color: var(--input-line);
+  color: var(--text);
+}
+
+:root[data-office-theme="supra-clean"] :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  select,
+  textarea
+) {
+  box-shadow: none;
+  transition: border-color var(--motion-fast) ease, background-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
+}
+
+/* Focus ring only on standalone inputs; composite fields (.many2one-control, .tag-list, .datetime-input-area, .erp-search-view)
+ * own their single unified :focus-within border so inner inputs never show double box + underline outlines. */
+:root[data-office-theme="supra-clean"] :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.many2one-input):not(.erp-search-input),
+  select,
+  textarea
+):focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--focus-wash);
+}
+:root[data-office-theme="supra-clean"] :is(.many2one-control > .many2one-input, .many2many-tags .tag-list > input, .datetime-input-area > input, .field-currency-value > input, .field-input-icon > input, .field-copy-clipboard > input):focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Flat boolean toggle (clean 1px hairline border, zero thumb shadow) */
+:root[data-office-theme="supra-clean"] .boolean-toggle {
+  border: 1px solid var(--input-line);
+  background: var(--surface-subtle);
+  border-radius: 999px;
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .boolean-toggle::after {
+  top: 1px;
+  left: 1px;
+  box-shadow: none;
+  border: 1px solid var(--input-line);
+}
+:root[data-office-theme="supra-clean"] .boolean-toggle:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+:root[data-office-theme="supra-clean"] .boolean-toggle:checked::after {
+  border-color: var(--accent);
+}
+
+:root[data-office-theme="supra-clean"] :is(.company-checkbox, input[type="checkbox"]:not(.boolean-toggle)) {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  min-height: 16px;
+  padding: 0;
+  accent-color: var(--accent);
+  border-radius: 4px;
+}
+
+:root[data-office-theme="supra-clean"] .user-avatar {
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+/* Crisp flat geometric badges, chips & facets (without overriding circular icons/pins or wrapping .selection-box) */
+:root[data-office-theme="supra-clean"] :is(.field-badge, .relation-chip, .many2many-tag, .search-facet-chip, .erp-autocomplete-badge, .kanban-stage-count) {
+  border-radius: var(--radius-control);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .selection-box {
+  gap: 6px;
+  margin-inline-start: 8px;
+}
+:root[data-office-theme="supra-clean"] .selection-count {
+  display: inline-flex;
+  align-items: center;
+  height: var(--list-action-control-size, 34px);
+  padding: 0 11px;
+  background: var(--selected);
+  border: 1px solid var(--selected-line);
+  border-radius: var(--radius-control);
+  color: var(--selected-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+}
+:root[data-office-theme="supra-clean"] .field-shell > .field-link-action {
+  color: var(--muted);
+}
+:root[data-office-theme="supra-clean"] .field-shell > .field-link-action:hover {
+  background: var(--selected);
+  color: var(--accent);
+}
+
+/* Floating overlays, dropdowns & dialogs: crisp 1px borders, zero shadows, zero blur */
+:root[data-office-theme="supra-clean"] :is(
+  .user-dropdown,
+  .company-dropdown,
+  .nav-dropdown-menu,
+  .action-menu-dropdown,
+  .cog-menu-dropdown,
+  .debug-menu-dropdown,
+  .list-data-menu,
+  .erp-button-menu,
+  .erp-search-autocomplete,
+  .erp-search-menu-panel,
+  .pivot-field-menu,
+  .editor-popover,
+  .many2one-dropdown,
+  .statusbar-menu,
+  .office-menu-results,
+  .calendar-alert-panel,
+  .message-popover,
+  .field-color-palette,
+  .html-editor-toolbar,
+  .html-slash-menu
+) {
+  background: var(--surface);
+  border: 1px solid var(--input-line);
+  border-radius: var(--radius-overlay);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-office-theme="supra-clean"] :is(
+  dialog:not(.document-viewer),
+  .message-dialog,
+  .wizard-dialog,
+  .command-palette-dialog,
+  .addon-info-dialog,
+  .addon-uninstall-dialog,
+  .choice-dialog,
+  .client-error-dialog,
+  .client-block-feedback,
+  .analytic-allocation-dialog,
+  .bill-split-dialog,
+  .bank-match-dialog
+) {
+  background: var(--surface);
+  border: 1px solid var(--input-line);
+  border-radius: var(--radius-overlay);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-office-theme="supra-clean"] dialog::backdrop {
+  background: var(--backdrop);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-office-theme="supra-clean"] :is(.client-notification, .client-notification-overflow) {
+  background: var(--surface);
+  border: 1px solid var(--input-line);
+  border-inline-start: 4px solid var(--accent);
+  border-radius: var(--radius-control);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root[data-office-theme="supra-clean"] .client-notification[data-type="success"] { border-inline-start-color: var(--success); }
+:root[data-office-theme="supra-clean"] .client-notification[data-type="warning"] { border-inline-start-color: var(--warning); }
+:root[data-office-theme="supra-clean"] .client-notification[data-type="danger"] { border-inline-start-color: var(--danger); }
+
+/* ==========================================================================
+ * 2. Shell, Unified Top App Bar & Flat Corporate Navy Sidebar
+ * ========================================================================== */
+:root[data-office-theme="supra-clean"] .brand-logo-light { display: block; }
+:root[data-office-theme="supra-clean"] .brand-logo-dark { display: none; }
+:root[data-office-theme="supra-clean"] .office-navigation { display: none; }
+:root[data-office-theme="supra-clean"] .office-sidebar-toggle { display: none; }
+
+:root[data-office-theme="supra-clean"] .app-bar {
+  background: var(--header-bg);
+  color: var(--header-fg);
+  border-bottom: 1px solid var(--header-line);
+  padding: 0 var(--office-gutter);
+  gap: 12px;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Uniform flat ghost triggers across the entire systray (34px vertical rhythm + clean group divider) */
+:root[data-office-theme="supra-clean"] .app-bar .systray {
+  gap: 6px;
+  align-items: center;
+}
+:root[data-office-theme="supra-clean"] .app-bar .systray-custom-items {
+  gap: 4px;
+  align-items: center;
+}
+:root[data-office-theme="supra-clean"] .app-bar .systray :is(
+  button.discuss-trigger,
+  button.activity-menu-trigger,
+  .systray-custom-items > button,
+  .calendar-alerts > button,
+  .company-menu-button,
+  .user-button
+) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--header-fg);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: none;
+  transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease;
+}
+:root[data-office-theme="supra-clean"] .app-bar .systray :is(
+  button.activity-menu-trigger,
+  .calendar-alerts > button,
+  .systray-custom-items > button:not(:has(span:not([hidden])))
+) {
+  width: 34px;
+  min-width: 34px;
+  padding: 0;
+}
+:root[data-office-theme="supra-clean"] .app-bar .systray .company-menu {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 4px;
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid var(--line);
+}
+:root[data-office-theme="supra-clean"] .app-bar .systray :is(
+  button.discuss-trigger,
+  button.activity-menu-trigger,
+  .systray-custom-items > button,
+  .calendar-alerts > button,
+  .company-menu-button,
+  .user-button
+):hover,
+:root[data-office-theme="supra-clean"] .app-bar .systray :is(
+  button.discuss-trigger,
+  button.activity-menu-trigger,
+  .systray-custom-items > button,
+  .calendar-alerts > button,
+  .company-menu-button,
+  .user-button
+)[aria-expanded="true"] {
+  background: var(--surface-subtle);
+  border-color: var(--line);
+  color: var(--text);
+}
+:root[data-office-theme="supra-clean"] .app-bar .systray .user-button {
+  padding-inline: 5px 10px;
+}
+
+/* Calm flat header search input matching 34px top-bar rhythm */
+:root[data-office-theme="supra-clean"] .office-header-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 200px;
+  min-width: 0;
+  max-width: 420px;
+}
+:root[data-office-theme="supra-clean"] .office-header-search > .erp-icon {
+  position: absolute;
+  inset-inline-start: 11px;
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+  pointer-events: none;
+}
+:root[data-office-theme="supra-clean"] .office-header-search > input {
+  width: 100%;
+  height: 34px;
+  min-height: 34px;
+  padding-inline: 34px 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  font-size: 13px;
+}
+:root[data-office-theme="supra-clean"] .office-header-search > input:hover {
+  background: var(--surface);
+  border-color: var(--input-line);
+}
+:root[data-office-theme="supra-clean"] .office-header-search > input:focus-visible {
+  background: var(--surface);
+  border-color: var(--focus);
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+}
+:root[data-office-theme="supra-clean"] .office-menu-results {
+  position: absolute;
+  top: calc(100% + 4px);
+  inset-inline: 0;
+  max-height: min(60vh, 360px);
+  overflow-y: auto;
+  padding: 6px;
+  z-index: 90;
+}
+:root[data-office-theme="supra-clean"] .office-menu-results[hidden] { display: none; }
+:root[data-office-theme="supra-clean"] .office-menu-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding-inline: 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  text-align: start;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:root[data-office-theme="supra-clean"] .office-menu-option:hover,
+:root[data-office-theme="supra-clean"] .office-menu-option[aria-selected="true"] {
+  background: var(--selected);
+  color: var(--selected-text);
+  font-weight: 600;
+}
+:root[data-office-theme="supra-clean"] .office-menu-empty {
+  padding: var(--office-menu-padding);
+  margin: 0;
+  color: var(--muted);
+}
+
+@media (min-width: 769px) {
+  :root[data-office-theme="supra-clean"] .erp-client {
+    display: grid;
+    grid-template-columns: var(--office-sidebar-size) minmax(0, 1fr);
+    grid-template-rows: var(--office-header-height) auto minmax(0, 1fr);
+    min-height: 100dvh;
+  }
+  :root[data-office-theme="supra-clean"] .app-bar {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    align-self: start;
+    height: var(--office-header-height);
+    min-height: var(--office-header-height);
+    padding-block: 0;
+  }
+  :root[data-office-theme="supra-clean"] .app-navigation {
+    grid-column: 1;
+    grid-row: 1 / 4;
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100dvh;
+    overflow: hidden;
+    display: block;
+    padding: 0;
+    background: var(--office-nav-bg);
+    color: var(--office-nav-fg);
+    border: 0;
+    border-inline-end: 1px solid var(--office-nav-line);
+  }
+  :root[data-office-theme="supra-clean"] .app-bar .brand {
+    position: fixed;
+    left: 16px;
+    top: 9px;
+    margin: 0;
+    z-index: 40;
+    border-color: transparent;
+    background: transparent;
+    border-radius: var(--radius-control);
+  }
+  :root[data-office-theme="supra-clean"] .app-bar .brand-logo-light { display: none; }
+  :root[data-office-theme="supra-clean"] .app-bar .brand-logo-dark { display: block; }
+  :root[data-office-theme="supra-clean"] .app-bar .brand:hover { background: var(--office-nav-hover); }
+  :root[data-office-theme="supra-clean"] .office-sidebar-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  :root[data-office-theme="supra-clean"] .office-sidebar-toggle:hover {
+    background: var(--surface-subtle);
+    border-color: var(--input-line);
+    color: var(--text);
+  }
+  :root[data-office-theme="supra-clean"] .office-sidebar-toggle:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  :root[data-office-theme="supra-clean"] .erp-client.office-sidebar-hidden {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+  :root[data-office-theme="supra-clean"] .office-sidebar-hidden .app-navigation { display: none; }
+  :root[data-office-theme="supra-clean"] .office-sidebar-hidden .app-bar .brand { position: static; }
+  :root[data-office-theme="supra-clean"] .office-sidebar-hidden .app-bar .brand:hover { background: var(--surface-subtle); }
+  :root[data-office-theme="supra-clean"] .office-sidebar-hidden .app-bar .brand-logo-dark { display: none; }
+  :root[data-office-theme="supra-clean"] .office-sidebar-hidden .app-bar .brand-logo-light { display: block; }
+  :root[data-office-theme="supra-clean"] .office-sidebar-hidden .app-bar .brand:focus-visible { outline-color: var(--focus); }
+  :root[data-office-theme="supra-clean"] .app-navigation > :not(.office-navigation) { display: none; }
+  :root[data-office-theme="supra-clean"] .office-navigation {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    height: calc(100% - var(--office-header-height));
+    margin-block-start: var(--office-header-height);
+    padding: 10px 8px 28px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--office-nav-line) transparent;
+    border-block-start: 1px solid var(--office-nav-line);
+  }
+  :root[data-office-theme="supra-clean"] .client-notice { grid-column: 2; grid-row: 2; }
+  :root[data-office-theme="supra-clean"] #erp-content { grid-column: 2; grid-row: 3; min-width: 0; }
+
+  :root[data-office-theme="supra-clean"] :is(.office-nav-item, .office-nav-group > summary) {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 34px;
+    padding: 6px 10px;
+    color: var(--office-nav-fg);
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-control);
+    justify-content: flex-start;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: var(--office-data-size);
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
+  }
+  :root[data-office-theme="supra-clean"] .office-navigation > .office-nav-group > summary {
+    min-height: 34px;
+    padding-inline: 10px;
+    font-size: 13px;
+    font-weight: 550;
+  }
+  :root[data-office-theme="supra-clean"] .office-nav-group > summary { list-style: none; }
+  :root[data-office-theme="supra-clean"] .office-nav-group > summary::-webkit-details-marker { display: none; }
+  :root[data-office-theme="supra-clean"] .office-nav-group > summary > span { flex: 1; min-width: 0; }
+  :root[data-office-theme="supra-clean"] .office-nav-group > summary > .erp-icon:last-child {
+    width: 14px;
+    height: 14px;
+    margin-inline-start: auto;
+    color: var(--office-nav-muted);
+    transition: transform var(--motion-fast) ease;
+  }
+  :root[data-office-theme="supra-clean"] .office-nav-group[open] > summary {
+    color: var(--office-nav-fg);
+    background: var(--office-nav-hover);
+    font-weight: 600;
+  }
+  :root[data-office-theme="supra-clean"] .office-nav-group[open] > summary > .erp-icon:last-child {
+    transform: rotate(180deg);
+    color: var(--office-nav-fg);
+  }
+  :root[data-office-theme="supra-clean"] .office-nav-children {
+    margin: 3px 0 6px 12px;
+    padding-inline-start: 8px;
+    border-inline-start: 1px solid var(--office-nav-line);
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  :root[data-office-theme="supra-clean"] .office-nav-children .office-nav-children { margin-inline-start: 0; }
+  :root[data-office-theme="supra-clean"] .office-nav-children .office-nav-children .office-nav-children {
+    padding-inline-start: 0;
+    border: 0;
+  }
+  :root[data-office-theme="supra-clean"] .office-nav-children :is(.office-nav-item, summary) {
+    min-height: 30px;
+    padding-block: 5px;
+    line-height: 1.35;
+  }
+  :root[data-office-theme="supra-clean"] :is(.office-nav-item, .office-nav-group > summary) > svg:first-child {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    color: var(--office-nav-muted);
+  }
+  :root[data-office-theme="supra-clean"] :is(.office-nav-item, .office-nav-group > summary) > img.erp-icon-image:first-child {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    object-fit: cover;
+    flex-shrink: 0;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 28%);
+  }
+  :root[data-office-theme="supra-clean"] .office-menu-option > img.erp-icon-image {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+  :root[data-office-theme="supra-clean"] :is(.office-nav-item, .office-nav-group > summary):hover {
+    background: var(--office-nav-hover);
+  }
+  /* Refined Corporate Steel-Blue active item with crisp 3px left bar */
+  :root[data-office-theme="supra-clean"] .office-navigation .office-nav-item[aria-current="page"] {
+    color: var(--office-nav-fg);
+    background: var(--office-nav-selected);
+    font-weight: 600;
+  }
+  :root[data-office-theme="supra-clean"] .office-navigation .office-nav-item[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    inset-block: 4px;
+    inset-inline-start: 0;
+    inline-size: 3px;
+    border-radius: 0 2px 2px 0;
+    background: var(--office-nav-focus);
+    pointer-events: none;
+  }
+  :root[data-office-theme="supra-clean"] .office-nav-item[aria-current="page"] > svg:first-child,
+  :root[data-office-theme="supra-clean"] .office-nav-children .office-nav-item[aria-current="page"] > svg:first-child {
+    color: var(--office-nav-fg);
+  }
+  :root[data-office-theme="supra-clean"] :is(.office-navigation, .app-bar .brand) :focus-visible {
+    outline: 2px solid var(--office-nav-focus);
+    outline-offset: -2px;
+  }
+  :root[data-office-theme="supra-clean"] .app-bar .brand:focus-visible {
+    outline: 2px solid var(--office-nav-focus);
+    outline-offset: 2px;
+  }
+  :root[data-office-theme="supra-clean"] #erp-content > .home-menu-container > .home-menu-header { display: none; }
+}
+
+@media (max-width: 1120px) {
+  :root[data-office-theme="supra-clean"] {
+    --office-sidebar-size: 180px;
+    --office-gutter: 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  :root[data-office-theme="supra-clean"] { --office-gutter: 12px; }
+  :root[data-office-theme="supra-clean"] .office-header-search { display: none; }
+  :root[data-office-theme="supra-clean"] .erp-client {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  :root[data-office-theme="supra-clean"] .app-navigation {
+    grid-column: 1;
+    grid-row: 1;
+    min-height: var(--office-header-height);
+    padding: 0 2px 0 6px;
+    gap: 2px;
+    background: var(--header-bg);
+    border: 0;
+    border-bottom: 1px solid var(--header-line);
+  }
+  :root[data-office-theme="supra-clean"] .app-bar {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    min-height: var(--office-header-height);
+    padding-block: 0;
+    padding-inline: 4px 8px;
+    gap: 4px;
+  }
+  :root[data-office-theme="supra-clean"] .app-bar .brand { min-width: 0; flex-shrink: 1; }
+  :root[data-office-theme="supra-clean"] .app-bar .brand img {
+    height: 24px;
+    min-width: 0;
+    max-width: 100%;
+    object-fit: contain;
+    object-position: left;
+  }
+  :root[data-office-theme="supra-clean"] .client-notice { grid-column: 1 / -1; grid-row: 2; }
+  :root[data-office-theme="supra-clean"] #erp-content { grid-column: 1 / -1; grid-row: 3; min-width: 0; max-width: 100%; overflow-x: clip; }
+}
+
+@media (max-width: 640px) {
+  :root[data-office-theme="supra-clean"] .app-navigation {
+    padding: 0 2px 0 4px;
+    gap: 2px;
+  }
+  :root[data-office-theme="supra-clean"] .app-navigation :is(.burger-btn, .app-switcher-btn) {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0;
+  }
+  :root[data-office-theme="supra-clean"] .app-bar {
+    padding-inline: 4px 6px;
+    gap: 2px;
+  }
+  :root[data-office-theme="supra-clean"] .app-bar .systray {
+    gap: 2px;
+    margin-inline-start: auto;
+  }
+  :root[data-office-theme="supra-clean"] .app-bar .systray-custom-items {
+    gap: 2px;
+  }
+  :root[data-office-theme="supra-clean"] .app-bar .systray .company-menu {
+    padding-inline-start: 0;
+    margin-inline-start: 0;
+  }
+  :root[data-office-theme="supra-clean"] .app-bar .systray .company-menu::before {
+    display: none;
+  }
+  :root[data-office-theme="supra-clean"] .app-bar .systray :is(
+    .discuss-trigger,
+    .activity-menu-trigger,
+    .systray-custom-items > button,
+    .systray-custom-items .calendar-alerts > button,
+    button.company-menu-button,
+    .user-button
+  ) {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0;
+    gap: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  :root[data-office-theme="supra-clean"] .app-bar > .brand {
+    display: none;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 768px) {
+  :root[data-office-theme="supra-clean"] .app-navigation { position: sticky; top: 0; z-index: 31; }
+  :root[data-office-theme="supra-clean"] .app-navigation.home-menu-open { z-index: 29; }
+}
+
+/* ==========================================================================
+ * 3. Unified Control Panel, Search Bar, View Switcher & Home Launcher
+ * ========================================================================== */
+:root[data-office-theme="supra-clean"] .control-panel {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  padding: 12px var(--office-gutter);
+  gap: 12px 18px;
+  align-items: center;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Balanced search column width so filter chips + Search input stay on Row 1 even when rows are selected */
+:root[data-office-theme="supra-clean"] .control-panel-list {
+  grid-template-columns: auto minmax(0, 1fr) minmax(260px, 480px) auto;
+}
+:root[data-office-theme="supra-clean"] .control-panel-list:has(.selection-box:not([style*="display: none"])) {
+  grid-template-columns: auto minmax(0, auto) minmax(220px, 1fr) auto;
+}
+/* Only wrap Search onto Row 2 when the container is too narrow (<= 1080px) to fit selection actions + Search cleanly */
+@container (max-width: 1080px) {
+  :root[data-office-theme="supra-clean"] .control-panel-list:has(.selection-box:not([style*="display: none"])) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  :root[data-office-theme="supra-clean"] .control-panel-list:has(.selection-box:not([style*="display: none"])) [data-control-actions] {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  :root[data-office-theme="supra-clean"] .control-panel-list:has(.selection-box:not([style*="display: none"])) .breadcrumbs {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  :root[data-office-theme="supra-clean"] .control-panel-list:has(.selection-box:not([style*="display: none"])) [data-control-tools] {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  :root[data-office-theme="supra-clean"] .control-panel-list:has(.selection-box:not([style*="display: none"])) [data-control-search] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    max-width: none;
+  }
+}
+
+@container (max-width: 600px) {
+  :root[data-office-theme="supra-clean"] .control-panel-list,
+  :root[data-office-theme="supra-clean"] .control-panel-list:has(.selection-box:not([style*="display: none"])) {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 8px;
+  }
+  :root[data-office-theme="supra-clean"] .control-panel-list .breadcrumbs,
+  :root[data-office-theme="supra-clean"] .control-panel-list:has(.selection-box:not([style*="display: none"])) .breadcrumbs {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    min-width: 0;
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  :root[data-office-theme="supra-clean"] .control-panel-list .breadcrumbs > .selection-box {
+    flex-basis: 100%;
+    margin-inline-start: 0;
+    flex-wrap: wrap;
+  }
+  :root[data-office-theme="supra-clean"] .control-panel-list [data-control-actions],
+  :root[data-office-theme="supra-clean"] .control-panel-list:has(.selection-box:not([style*="display: none"])) [data-control-actions] {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  :root[data-office-theme="supra-clean"] .control-panel-list [data-control-tools],
+  :root[data-office-theme="supra-clean"] .control-panel-list:has(.selection-box:not([style*="display: none"])) [data-control-tools] {
+    grid-column: 2;
+    grid-row: 2;
+    min-width: 0;
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  :root[data-office-theme="supra-clean"] .control-panel-list [data-control-search],
+  :root[data-office-theme="supra-clean"] .control-panel-list:has(.selection-box:not([style*="display: none"])) [data-control-search] {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    max-width: none;
+    min-width: 0;
+  }
+  :root[data-office-theme="supra-clean"] .control-panel-list .list-state-tabs {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+}
+
+:root[data-office-theme="supra-clean"] .control-panel-form {
+  padding: 12px var(--office-gutter);
+  align-items: center;
+}
+:root[data-office-theme="supra-clean"] .control-panel-form [data-control-actions] button,
+:root[data-office-theme="supra-clean"] .control-panel-form .status-btn-save,
+:root[data-office-theme="supra-clean"] .control-panel-form .status-btn-discard {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 14px;
+  gap: 6px;
+  font-size: 13px;
+}
+:root[data-office-theme="supra-clean"] .control-panel-form:has(> .form-record-smart) .breadcrumbs {
+  column-gap: 8px;
+  row-gap: 2px;
+  align-items: center;
+}
+:root[data-office-theme="supra-clean"] .control-panel-form:has(> .form-record-smart) .form-breadcrumb-record {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
+}
+/* Vertically center Print + record menu beside the 2-line breadcrumb on the exact Row-2 axis without overlapping Row 1 */
+:root[data-office-theme="supra-clean"] .control-panel-form:has(> .form-record-smart) .form-breadcrumb-trail {
+  grid-column: 1;
+}
+:root[data-office-theme="supra-clean"] .control-panel-form:has(> .form-record-smart) .form-record-menus {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  gap: 6px;
+  margin-inline-start: 10px;
+}
+
+:root[data-office-theme="supra-clean"] .control-panel .breadcrumbs {
+  font-weight: 600;
+  color: var(--text);
+}
+
+:root[data-office-theme="supra-clean"] .control-panel-form .form-record-menus {
+  gap: 6px;
+  margin-inline-start: 10px;
+}
+:root[data-office-theme="supra-clean"] .control-panel-form .print-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--label);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+:root[data-office-theme="supra-clean"] .control-panel-form .print-toggle-btn:hover,
+:root[data-office-theme="supra-clean"] .control-panel-form .print-toggle-btn[aria-expanded="true"] {
+  background: var(--surface-subtle);
+  border-color: var(--input-line);
+  color: var(--text);
+}
+:root[data-office-theme="supra-clean"] .control-panel-form .record-menu-btn.record-menu-btn {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--label);
+}
+:root[data-office-theme="supra-clean"] .control-panel-form .record-menu-btn.record-menu-btn:hover,
+:root[data-office-theme="supra-clean"] .control-panel-form .record-menu-btn.record-menu-btn[aria-expanded="true"] {
+  background: var(--surface-subtle);
+  border-color: var(--input-line);
+  color: var(--text);
+}
+:root[data-office-theme="supra-clean"] .control-panel-form [data-control-tools] {
+  gap: 12px;
+  align-items: center;
+}
+:root[data-office-theme="supra-clean"] .control-panel-form .pager {
+  gap: 6px;
+  align-items: center;
+}
+:root[data-office-theme="supra-clean"] .control-panel-form .pager-btn {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+}
+:root[data-office-theme="supra-clean"] .control-panel-form .view-switcher {
+  height: 34px;
+  padding: 2px;
+}
+:root[data-office-theme="supra-clean"] .control-panel-form .view-switcher .view-btn {
+  height: 28px;
+  min-height: 28px;
+  min-width: 30px;
+}
+
+:root[data-office-theme="supra-clean"] :is(.erp-search-view, .search-form) {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] :is(.erp-search-view, .search-form):hover {
+  border-color: var(--input-line);
+}
+:root[data-office-theme="supra-clean"] :is(.erp-search-view, .search-form):focus-within {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+}
+
+/* Calm flat segmented view switcher (clean white active tab inside soft slate tray) */
+:root[data-office-theme="supra-clean"] .view-switcher {
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  padding: 2px;
+  gap: 2px;
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .view-switcher .view-btn {
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: var(--muted);
+  font-weight: 500;
+}
+:root[data-office-theme="supra-clean"] .view-switcher .view-btn:hover:not(.active) {
+  background: var(--hover);
+  color: var(--text);
+}
+:root[data-office-theme="supra-clean"] .view-switcher .view-btn.active {
+  background: var(--surface);
+  border-color: var(--selected-line);
+  color: var(--selected-text);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+/* Home app launcher card: flat executive panel with category pills & colorful SVG icons */
+:root[data-office-theme="supra-clean"] .home-menu-overlay {
+  background: rgb(27 46 68 / 28%);
+  padding: 28px var(--office-gutter) 44px;
+}
+:root[data-office-theme="supra-clean"] .home-menu-container {
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0;
+  align-items: stretch;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+:root[data-office-theme="supra-clean"] #erp-content > .home-menu-container {
+  margin: 24px auto 40px;
+}
+:root[data-office-theme="supra-clean"] .home-menu-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-subtle);
+}
+:root[data-office-theme="supra-clean"] .home-menu-search-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+:root[data-office-theme="supra-clean"] .home-menu-search-icon svg {
+  width: 17px;
+  height: 17px;
+}
+:root[data-office-theme="supra-clean"] .home-menu-search {
+  flex: 1 1 auto;
+  width: auto;
+  max-width: none;
+  height: 34px;
+  min-height: 34px;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  font-size: 16px;
+  color: var(--text);
+}
+:root[data-office-theme="supra-clean"] .home-menu-search:focus {
+  outline: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .home-menu-count {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+:root[data-office-theme="supra-clean"] .home-menu-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+}
+:root[data-office-theme="supra-clean"] .home-menu-close-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+:root[data-office-theme="supra-clean"] .home-menu-categories {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 14px 20px 6px;
+}
+:root[data-office-theme="supra-clean"] .home-menu-categories.hidden,
+:root[data-office-theme="supra-clean"] .home-menu-empty.hidden {
+  display: none;
+}
+:root[data-office-theme="supra-clean"] .home-category-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 29px;
+  min-height: 29px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-subtle);
+  color: var(--label);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease, border-color var(--motion-fast) ease;
+}
+:root[data-office-theme="supra-clean"] .home-category-pill:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+:root[data-office-theme="supra-clean"] .home-category-pill[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+:root[data-office-theme="supra-clean"] .home-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 12px 10px;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 16px 20px 24px;
+}
+:root[data-office-theme="supra-clean"] .home-menu-empty {
+  margin: 0;
+  padding: 32px 20px 44px;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+:root[data-office-theme="supra-clean"] .app-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 108px;
+  padding: 14px 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  box-shadow: none;
+  text-align: center;
+  transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease, transform var(--motion-fast) ease;
+}
+:root[data-office-theme="supra-clean"] .app-tile:hover,
+:root[data-office-theme="supra-clean"] .app-tile.is-focused,
+:root[data-office-theme="supra-clean"] .app-tile[aria-selected="true"] {
+  transform: translateY(-2px);
+  border-color: var(--selected-line);
+  background: var(--selected);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .app-icon {
+  width: 58px;
+  height: 58px;
+  margin: 0;
+  border-radius: 14px;
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .app-icon > .erp-icon:not(.erp-icon-image) {
+  width: 26px;
+  height: 26px;
+}
+:root[data-office-theme="supra-clean"] .app-icon > .erp-icon-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+:root[data-office-theme="supra-clean"] .app-caption {
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+@media (max-width: 768px) {
+  :root[data-office-theme="supra-clean"] .mobile-drawer {
+    background: var(--surface);
+    border-inline-end: 1px solid var(--input-line);
+    box-shadow: none;
+  }
+  :root[data-office-theme="supra-clean"] .mobile-drawer-header {
+    color: var(--office-nav-fg);
+    background: var(--office-nav-bg);
+    border-color: var(--office-nav-line);
+  }
+  :root[data-office-theme="supra-clean"] .drawer-close-btn { color: var(--office-nav-fg); }
+  :root[data-office-theme="supra-clean"] .drawer-close-btn:is(:hover, :active) { background: var(--office-nav-hover); }
+  :root[data-office-theme="supra-clean"] .drawer-close-btn:focus-visible { outline-color: var(--office-nav-focus); }
+  :root[data-office-theme="supra-clean"] .drawer-item {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 44px;
+    border-radius: var(--radius-control);
+    text-align: start;
+  }
+  :root[data-office-theme="supra-clean"] .drawer-item[aria-current="page"] {
+    background: var(--selected);
+    color: var(--selected-text);
+    font-weight: 600;
+  }
+  :root[data-office-theme="supra-clean"] .drawer-section-subtitle {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    padding-block: 12px 4px;
+    color: var(--selected-text);
+  }
+  :root[data-office-theme="supra-clean"] .home-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  }
+}
+
+/* ==========================================================================
+ * 4. Settings, Addons & Theme Manager Cards
+ * ========================================================================== */
+:root[data-office-theme="supra-clean"] .settings-container {
+  --settings-rail-width: clamp(168px, 14.5vw, 204px);
+  background: var(--surface);
+}
+:root[data-office-theme="supra-clean"] .settings-sidebar {
+  background: var(--canvas);
+  border-inline-end: 1px solid var(--line);
+}
+:root[data-office-theme="supra-clean"] .settings-sidebar-list {
+  gap: 3px;
+  padding: 12px 8px;
+}
+:root[data-office-theme="supra-clean"] .settings-app-tab {
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  font-size: var(--office-data-size);
+  font-weight: 500;
+}
+:root[data-office-theme="supra-clean"] .settings-app-tab:hover { background: var(--hover); }
+:root[data-office-theme="supra-clean"] .settings-app-tab[aria-selected="true"] {
+  background: var(--selected);
+  border-color: var(--selected-line);
+  color: var(--selected-text);
+  font-weight: 600;
+}
+:root[data-office-theme="supra-clean"] .settings-app-tab:focus-visible { outline-offset: -2px; }
+:root[data-office-theme="supra-clean"] .settings-section { margin-block-end: 20px; }
+:root[data-office-theme="supra-clean"] .settings-section-title {
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 24px;
+  background: var(--surface-subtle);
+  border-block: 1px solid var(--line);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text);
+}
+:root[data-office-theme="supra-clean"] .settings-section-title .settings-app-icon { margin-inline-end: 0; }
+:root[data-office-theme="supra-clean"] .settings-block-title {
+  min-height: 34px;
+  padding: 6px 24px;
+  background: var(--canvas);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--label);
+}
+:root[data-office-theme="supra-clean"] .settings-blocks {
+  gap: 20px 28px;
+  padding: 18px 24px 22px;
+}
+:root[data-office-theme="supra-clean"] .setting-block {
+  gap: 8px;
+  border-inline-start: 0;
+  padding-inline-start: 0;
+}
+:root[data-office-theme="supra-clean"] .setting-help { line-height: 1.45; }
+
+/* Calm flat segmented scope pill so it never competes visually with solid primary Save button */
+:root[data-office-theme="supra-clean"] .settings-scope-option[aria-checked="true"] {
+  background: var(--selected);
+  color: var(--selected-text);
+  border: 1px solid var(--selected-line);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+/* Flat Theme Manager & Addons Cards */
+:root[data-office-theme="supra-clean"] :is(.theme-card, .addon-tile) {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+  transition: border-color var(--motion-fast) ease, background-color var(--motion-fast) ease;
+}
+:root[data-office-theme="supra-clean"] :is(.theme-card, .addon-tile):hover {
+  border-color: var(--accent);
+  transform: none;
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .theme-card[data-theme-state="active"] {
+  border: 2px solid var(--accent);
+  box-shadow: none;
+}
+
+/* ==========================================================================
+ * 5. Data Tables (Unified 24px Gutter, Crisp Headers, Clean Inline Editing)
+ * ========================================================================== */
+:root[data-office-theme="supra-clean"] .list-headers:not(:empty) {
+  margin: 14px var(--office-gutter) 12px;
+}
+:root[data-office-theme="supra-clean"] .list-results {
+  margin: 14px var(--office-gutter) 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .list-headers:not(:empty) + .list-results,
+:root[data-office-theme="supra-clean"] .dashboard-strip:not([hidden]) + .list-results {
+  margin-top: 0;
+}
+:root[data-office-theme="supra-clean"] :is(.x2many-scroll, .pivot-scroll, .report-scroll, .activity-matrix-scroll) {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+}
+
+:root[data-office-theme="supra-clean"] .list-table {
+  --list-cell-x: 10px;
+  font-size: var(--office-data-size);
+}
+:root[data-office-theme="supra-clean"] .list-table .field-badge {
+  padding: 1px 7px;
+  font-size: 11.5px;
+  line-height: 18px;
+}
+:root[data-office-theme="supra-clean"] .list-table thead th,
+:root[data-office-theme="supra-clean"] .x2many-table thead th,
+:root[data-office-theme="supra-clean"] .pivot-table thead th,
+:root[data-office-theme="supra-clean"] .report-table thead th {
+  background: var(--surface-subtle);
+  color: var(--label);
+  font-weight: 600;
+  border-block-end: 2px solid var(--selected-line);
+}
+:root[data-office-theme="supra-clean"] .list-table th:is([aria-sort="ascending"], [aria-sort="descending"]) {
+  background: var(--selected);
+  color: var(--selected-text);
+  border-block-end-color: var(--accent);
+}
+:root[data-office-theme="supra-clean"] .list-table tbody tr:hover > td,
+:root[data-office-theme="supra-clean"] .x2many-table tbody tr:hover > td {
+  background: var(--canvas);
+}
+:root[data-office-theme="supra-clean"] .list-table tbody .list-group-row > td {
+  background: var(--group-bg);
+  color: var(--group-text);
+  font-weight: 600;
+}
+:root[data-office-theme="supra-clean"] .list-table tbody .row-selected > td {
+  background: var(--selected);
+}
+:root[data-office-theme="supra-clean"] .list-table tbody .row-selected > td:first-child {
+  position: relative;
+}
+:root[data-office-theme="supra-clean"] .list-table tbody .row-selected > td:first-child::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 3px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+:root[data-office-theme="supra-clean"] .x2many-table tbody tr.x2many-row-editing > td {
+  background: var(--selected);
+}
+:root[data-office-theme="supra-clean"] .x2many-table td.x2many-cell-editing {
+  background: var(--surface);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .x2many-add-line {
+  color: var(--accent);
+  font-weight: 600;
+}
+:root[data-office-theme="supra-clean"] .x2many-add-line:hover {
+  background: var(--selected);
+  color: var(--accent-hover);
+}
+
+:root[data-office-theme="supra-clean"] .pivot-table .pivot-total-cell,
+:root[data-office-theme="supra-clean"] .pivot-table .pivot-total-row > :is(th, td) {
+  background: var(--selected);
+  color: var(--selected-text);
+  font-weight: 600;
+}
+
+:root[data-office-theme="supra-clean"] .report-screen {
+  gap: 8px;
+  min-width: 0;
+  padding: 14px var(--office-gutter) 24px;
+}
+:root[data-office-theme="supra-clean"] .report-table :is(th, td) { padding-block: 5px; }
+:root[data-office-theme="supra-clean"] .report-table .report-name-inner,
+:root[data-office-theme="supra-clean"] .report-table .report-label { min-width: 0; }
+
+/* ==========================================================================
+ * 6. Record Forms, Statusbar, Smart Buttons, Notebook Tabs & Chatter
+ * ========================================================================== */
+:root[data-office-theme="supra-clean"] #erp-content {
+  --record-gutter: var(--office-gutter);
+}
+:root[data-office-theme="supra-clean"] #erp-content :is(
+  .record-form-viewport:not(.record-form-workspace > *),
+  .control-panel-form:has(> .form-record-smart)
+) {
+  padding-inline: max(var(--record-gutter), calc((100% - 1596px) / 2));
+}
+/* Crisp 16px breathing room between Band 2 (.control-panel-form hairline) and Band 3 (Actions + Statusbar) */
+:root[data-office-theme="supra-clean"] .record-form-workspace > .record-form-viewport,
+:root[data-office-theme="supra-clean"] .record-form-viewport:not(.record-form-workspace > *) {
+  padding-top: 16px;
+}
+:root[data-office-theme="supra-clean"] .record-form-workspace > .record-form-viewport > .form-record-header:not(:empty) {
+  margin-block-end: 14px;
+}
+:root[data-office-theme="supra-clean"] .record-form-viewport > .form-record-header .form-header-actions {
+  gap: 8px;
+}
+:root[data-office-theme="supra-clean"] .record-form-viewport > .form-record-header .form-header-btn {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+:root[data-office-theme="supra-clean"] .record-form-viewport > .content-sheet:has(> .record-form:not(.settings-form)) {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 24px clamp(18px, 3vw, 32px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .record-form-viewport > .content-sheet .record-form:not(.settings-form) .form-group-title {
+  color: var(--text);
+  font-weight: 700;
+  border-bottom: 1px solid var(--line);
+  padding-block-end: 8px;
+  margin-block-end: 10px;
+}
+:root[data-office-theme="supra-clean"] .record-form-viewport > .content-sheet .record-form:not(.settings-form) .form-tab-panel {
+  padding-block-start: 16px;
+}
+:root[data-office-theme="supra-clean"] .record-form-viewport > .content-sheet .record-form :is(.form-title-heading, .form-title-field) input:not([type="checkbox"]) {
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text);
+}
+:root[data-office-theme="supra-clean"] .record-form-viewport > .content-sheet .record-form :is(.form-title-heading, .form-title-field) input:not([type="checkbox"]):hover {
+  border-bottom-color: var(--input-line);
+}
+:root[data-office-theme="supra-clean"] .record-form-viewport > .content-sheet .record-form :is(.form-title-heading, .form-title-field) input:not([type="checkbox"]):focus,
+:root[data-office-theme="supra-clean"] .record-form-viewport > .content-sheet .record-form :is(.form-title-heading, .form-title-field) input:not([type="checkbox"]):focus-visible {
+  outline: none;
+  border-bottom-color: var(--accent);
+  box-shadow: inset 0 -1px 0 var(--accent);
+}
+
+/* Smooth Flat Enterprise Form Fields, Labels, Dropdowns & Code Editor (clear editable affordance, calm readonly text) */
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .form-group-grid {
+  row-gap: 10px;
+  column-gap: 28px;
+}
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-label > span:first-child {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--label);
+}
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-shell:not(.field-readonly) > input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not(.form-title-heading *):not(.form-title-field *),
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-shell:not(.field-readonly) > select,
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-label:not(.field-readonly) .many2one-control:not(.x2many-table *),
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-label:not(.field-readonly) .many2many-tags:not(.x2many-table *) .tag-list,
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .datetime-editor:not(.field-readonly) .datetime-input-area {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  min-height: 34px;
+  padding-inline: 10px;
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-label:not(.field-readonly) .many2one-control:not(.x2many-table *) {
+  padding-inline: 0 4px;
+}
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-label:not(.field-readonly) .many2one-control:not(.x2many-table *) > .many2one-input {
+  height: 32px;
+  min-height: 32px;
+  padding-inline: 10px 6px;
+  border: 0;
+  background: transparent;
+}
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-label:not(.field-readonly) .many2many-tags:not(.x2many-table *) .tag-list {
+  padding: 3px 8px;
+  gap: 5px;
+}
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .datetime-editor:not(.field-readonly) .datetime-input-area {
+  padding-inline: 0;
+  overflow: hidden;
+}
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .datetime-editor:not(.field-readonly) .datetime-input-area > input {
+  border: 0;
+  padding-inline: 10px 4px;
+  background: transparent;
+}
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .datetime-editor:not(.field-readonly) .datetime-input-area > .datetime-open {
+  border: 0;
+  border-inline-start: 1px solid var(--line);
+  border-radius: 0;
+}
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-shell:not(.field-readonly) > input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not(.form-title-heading *):not(.form-title-field *):hover,
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-shell:not(.field-readonly) > select:hover,
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-label:not(.field-readonly) .many2one-control:not(.x2many-table *):hover,
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-label:not(.field-readonly) .many2many-tags:not(.x2many-table *) .tag-list:hover,
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .datetime-editor:not(.field-readonly) .datetime-input-area:hover {
+  border-color: var(--input-line);
+}
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-shell:not(.field-readonly) > input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not(.form-title-heading *):not(.form-title-field *):focus,
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-shell:not(.field-readonly) > select:focus,
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-label:not(.field-readonly) .many2one-control:not(.x2many-table *):focus-within,
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-label:not(.field-readonly) .many2many-tags:not(.x2many-table *) .tag-list:focus-within,
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .datetime-editor:not(.field-readonly) .datetime-input-area:focus-within {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--focus-wash);
+  background: var(--surface);
+}
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-shell:not(.field-readonly) textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  line-height: 1.5;
+}
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-shell:not(.field-readonly) textarea:hover {
+  border-color: var(--input-line);
+}
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-shell:not(.field-readonly) textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--focus-wash);
+}
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-invalid.field-shell > input,
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-invalid.field-shell > select,
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .field-label.field-invalid .many2one-control {
+  border-color: var(--danger);
+  box-shadow: none;
+}
+
+/* Smooth Autocomplete Popover & Dropdown Options (no harsh 2px focus rectangle on active option) */
+:root[data-office-theme="supra-clean"] .editor-popover {
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] :is(.editor-autocomplete-option, .editor-choice-option) {
+  padding: 7px 10px;
+  min-height: 32px;
+  border-radius: var(--radius-control);
+  font-size: 13px;
+  color: var(--text);
+  outline: none;
+  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
+}
+:root[data-office-theme="supra-clean"] :is(.editor-autocomplete-option, .editor-choice-option):hover {
+  background: var(--surface-subtle);
+}
+:root[data-office-theme="supra-clean"] :is(
+  .editor-autocomplete-option.active,
+  .editor-choice-option.active,
+  .editor-choice-option[aria-selected="true"]
+) {
+  background: var(--selected);
+  color: var(--selected-text);
+  font-weight: 500;
+  outline: none;
+}
+
+/* Clean Full-Width Code Editor Panel (Heading + Undo/Redo cleanly above editor surface) */
+:root[data-office-theme="supra-clean"] .code-editor-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+:root[data-office-theme="supra-clean"] .code-editor-history {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+:root[data-office-theme="supra-clean"] .code-editor-history button {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--label);
+  font-size: 12px;
+  font-weight: 500;
+}
+:root[data-office-theme="supra-clean"] .code-editor-history button:hover:not(:disabled) {
+  background: var(--surface-subtle);
+  border-color: var(--input-line);
+  color: var(--text);
+}
+:root[data-office-theme="supra-clean"] .code-editor-surface {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+}
+:root[data-office-theme="supra-clean"] .code-editor-surface:hover {
+  border-color: var(--input-line);
+}
+:root[data-office-theme="supra-clean"] .code-editor-surface:focus-within {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--focus-wash);
+}
+
+/* Flat Smart Button Bar (spacious 38px height so 2-line label + counter never touch borders) */
+:root[data-office-theme="supra-clean"] .form-record-smart .form-button-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .form-record-smart .form-button-box > :is(.form-stat-button, .form-overflow-toggle) {
+  height: 38px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 0;
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .form-record-smart .form-stat-field {
+  gap: 2px;
+}
+:root[data-office-theme="supra-clean"] .form-record-smart .form-button-box > :is(.form-stat-button, .form-overflow-toggle) + :is(.form-stat-button, .form-overflow-toggle) {
+  border-inline-start: 1px solid var(--line);
+}
+:root[data-office-theme="supra-clean"] .form-record-smart .form-button-box > :is(.form-stat-button, .form-overflow-toggle):hover {
+  background: var(--selected);
+  color: var(--selected-text);
+}
+:root[data-office-theme="supra-clean"] .form-stat-value {
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Flat Statusbar Pipeline (matches 34px Row-3 action button height) */
+:root[data-office-theme="supra-clean"] .statusbar-track {
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .statusbar-step {
+  height: 34px;
+  min-height: 34px;
+  padding-inline: calc(var(--statusbar-notch) + 8px);
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+:root[data-office-theme="supra-clean"] .statusbar-item:first-child > .statusbar-step {
+  padding-inline-start: 16px;
+}
+:root[data-office-theme="supra-clean"] .statusbar-item:last-child > .statusbar-step {
+  padding-inline-end: 16px;
+}
+:root[data-office-theme="supra-clean"] .statusbar-step.is-passed {
+  background: var(--selected);
+  color: var(--selected-text);
+  font-weight: 600;
+}
+:root[data-office-theme="supra-clean"] .statusbar-step.is-current {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+/* Flat Architectural Notebook Tabs */
+:root[data-office-theme="supra-clean"] .form-tabs {
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+}
+:root[data-office-theme="supra-clean"] .form-tab {
+  min-height: 36px;
+  border: 1px solid transparent;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
+  color: var(--muted);
+  font-weight: 500;
+}
+:root[data-office-theme="supra-clean"] .form-tab:hover:not([aria-selected="true"]) {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+:root[data-office-theme="supra-clean"] .form-tab[aria-selected="true"] {
+  background: var(--selected);
+  border-color: var(--line) var(--line) var(--accent);
+  border-bottom-width: 2px;
+  color: var(--selected-text);
+  font-weight: 700;
+}
+
+/* Flat Financial Totals Summary Box */
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .form-group:has(> .form-group-grid > .field-monetary ~ .field-monetary ~ .field-monetary):not(:has(> .form-group-grid > :not(.field-monetary, .field-label.field-readonly), > .form-group-grid > .field-label > textarea, > .form-group-grid > .field-monetary > .field-label:not(.field-readonly))) {
+  margin-top: 8px;
+  padding: 14px 18px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .form-group:has(> .form-group-grid > .field-monetary ~ .field-monetary ~ .field-monetary):not(:has(> .form-group-grid > :not(.field-monetary, .field-label.field-readonly), > .form-group-grid > .field-label > textarea, > .form-group-grid > .field-monetary > .field-label:not(.field-readonly))) > .form-group-title {
+  margin-block-end: 8px;
+  padding-block-end: 6px;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--label);
+}
+
+/* Keep form sheets spacious when the Office Blue sidebar is open at <= 1440px:
+ * stack Chatter cleanly below the sheet until the workspace has >= 1260px. */
+@container record-workspace (max-width: 1259px) {
+  :root[data-office-theme="supra-clean"] .record-form-workspace > .record-form-viewport:has(> .record-form-chatter:not(:empty)) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas: "actions" "document" "chatter" "details";
+  }
+  :root[data-office-theme="supra-clean"] .record-form-workspace > .record-form-viewport > .record-form-chatter {
+    margin-block-start: 16px;
+  }
+}
+@container record-controls (max-width: 1259px) {
+  :root[data-office-theme="supra-clean"] #erp-content:has(.record-form-chatter:not(:empty)) .control-panel-form.has-chatter [data-control-tools] {
+    min-inline-size: 0;
+  }
+}
+
+/* Flat Chatter Column & Segmented Mode Controls (32px uniform rhythm, clean spacing, zero grey day-bar) */
+:root[data-office-theme="supra-clean"] .record-form-chatter .erp-mail-chatter {
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .record-form-chatter .erp-mail-chatter-header {
+  gap: 8px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--line);
+  align-items: center;
+}
+:root[data-office-theme="supra-clean"] .record-form-chatter .erp-mail-kinds {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 32px;
+  gap: 2px;
+  padding: 2px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+:root[data-office-theme="supra-clean"] .record-form-chatter .erp-mail-kind {
+  height: 26px;
+  min-height: 26px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+:root[data-office-theme="supra-clean"] .record-form-chatter .erp-mail-kind:hover:not([aria-pressed="true"]) {
+  background: var(--hover);
+  color: var(--text);
+}
+:root[data-office-theme="supra-clean"] .record-form-chatter .erp-mail-kind[aria-pressed="true"] {
+  background: var(--surface);
+  border-color: var(--selected-line);
+  color: var(--selected-text);
+  font-weight: 600;
+}
+:root[data-office-theme="supra-clean"] .record-form-chatter .erp-mail-chatter-header :is(.erp-chatter-btn:not(.erp-mail-chatter-attachment-btn), .erp-mail-activities-button) {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--label);
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .record-form-chatter .erp-mail-chatter-header :is(.erp-chatter-btn:not(.erp-mail-chatter-attachment-btn), .erp-mail-activities-button):hover {
+  background: var(--surface-subtle);
+  border-color: var(--input-line);
+  color: var(--text);
+}
+/* Symmetric flat ghost counters for Attachments & Followers (no mixed bordered/borderless icons) */
+:root[data-office-theme="supra-clean"] .record-form-chatter .erp-mail-chatter-header :is(.erp-mail-chatter-attachment-btn, .erp-mail-followers-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .record-form-chatter .erp-mail-chatter-header :is(.erp-mail-chatter-attachment-btn, .erp-mail-followers-button):hover,
+:root[data-office-theme="supra-clean"] .record-form-chatter .erp-mail-chatter-header :is(.erp-mail-chatter-attachment-btn, .erp-mail-followers-button)[aria-expanded="true"] {
+  background: var(--surface-subtle);
+  border-color: var(--line);
+  color: var(--text);
+}
+/* Composer breathing room below header divider + soft surface-grounded draft box */
+:root[data-office-theme="supra-clean"] .record-form-chatter .erp-chatter-composer {
+  padding: 14px 0 10px;
+  border-bottom: 0;
+}
+:root[data-office-theme="supra-clean"] .record-form-chatter .erp-chatter-composer .erp-mail-draft {
+  padding: 8px 12px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  font-size: 13px;
+}
+:root[data-office-theme="supra-clean"] .record-form-chatter .erp-chatter-composer .erp-mail-draft:hover {
+  background: var(--surface);
+  border-color: var(--input-line);
+}
+:root[data-office-theme="supra-clean"] .record-form-chatter .erp-chatter-composer .erp-mail-draft:focus {
+  background: var(--surface);
+  border-color: var(--accent);
+}
+/* Clean white-card date divider (replaces grey --canvas stripe) & refined timeline entries */
+:root[data-office-theme="supra-clean"] .record-form-chatter .erp-mail-day {
+  margin: 4px 0 4px;
+  padding: 10px 0 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+:root[data-office-theme="supra-clean"] .record-form-chatter .erp-mail-avatar {
+  background: var(--selected);
+  color: var(--selected-text);
+  border: 1px solid var(--selected-line);
+  font-weight: 600;
+}
+:root[data-office-theme="supra-clean"] .record-form-chatter .erp-mail-chatter .erp-mail-message {
+  padding: 10px 0;
+}
+:root[data-office-theme="supra-clean"] .record-form-chatter .erp-mail-chatter .erp-mail-badge {
+  background: var(--surface-subtle);
+  border-color: var(--line);
+  color: var(--muted);
+}
+:root[data-office-theme="supra-clean"] .erp-mail-chatter .erp-mail-toolbar {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  box-shadow: none;
+}
+
+/* Flat Record Aside Rail (Documents paired cleanly beside/below Chatter) */
+:root[data-office-theme="supra-clean"] .record-form-aside .form-aside-toggle {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  color: var(--text);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .record-form-aside .form-aside-toggle:hover {
+  background: var(--surface-subtle);
+  border-color: var(--input-line);
+}
+:root[data-office-theme="supra-clean"] .record-form-aside .form-aside-toggle[aria-expanded="true"] {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+:root[data-office-theme="supra-clean"] .record-form-aside .form-group {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .record-form-aside .form-aside-toggle ~ .form-group {
+  border-top: 0;
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+}
+:root[data-office-theme="supra-clean"] .record-form-aside .x2many-scroll {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* ==========================================================================
+ * 7. Kanban Boards & Operational Dashboards
+ * ========================================================================== */
+:root[data-office-theme="supra-clean"] .kanban-view {
+  padding: 14px var(--office-gutter) 24px;
+}
+:root[data-office-theme="supra-clean"] .kanban-column {
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .kanban-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+  transition: border-color var(--motion-fast) ease, background-color var(--motion-fast) ease;
+}
+:root[data-office-theme="supra-clean"] .kanban-card.kanban-card-open:hover {
+  border-color: var(--accent);
+  background: var(--surface);
+  transform: none;
+  box-shadow: none;
+}
+
+:root[data-office-theme="supra-clean"] .kanban-grid:has(:is(.dashboard-card, .dashboard-card-error)) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: 16px;
+}
+:root[data-office-theme="supra-clean"] .kanban-card:has(:is(.dashboard-card, .dashboard-card-error)) {
+  padding: 16px;
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .kanban-card:has(:is(.dashboard-card, .dashboard-card-error)) .kanban-card-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 22px;
+}
+:root[data-office-theme="supra-clean"] .dashboard-card {
+  --dashboard-chart-height: 72px;
+  gap: 12px;
+  margin-block-start: 12px;
+}
+:root[data-office-theme="supra-clean"] .dashboard-card-stats {
+  border-block-start: 1px solid var(--line);
+}
+:root[data-office-theme="supra-clean"] .dashboard-card-stats > li + li {
+  border-block-start: 1px solid var(--line);
+}
+:root[data-office-theme="supra-clean"] .dashboard-card button.dashboard-card-stat {
+  grid-template-columns: minmax(2ch, auto) minmax(0, 1fr);
+  gap: 8px;
+  min-height: 32px;
+  padding-inline: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:root[data-office-theme="supra-clean"] .dashboard-card button.dashboard-card-stat:has(> .dashboard-card-stat-amount) {
+  grid-template-columns: minmax(2ch, auto) minmax(0, 1fr) minmax(0, max-content);
+}
+:root[data-office-theme="supra-clean"] .dashboard-card-stat:focus-visible { outline-offset: -2px; }
+:root[data-office-theme="supra-clean"] .dashboard-card-stat-amount {
+  max-inline-size: 17ch;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:root[data-office-theme="supra-clean"] .dashboard-card-chart {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+}
+
+/* Flat workflow KPI strip (aligned 24px gutter + symmetric period picker height) */
+:root[data-office-theme="supra-clean"] .dashboard-strip {
+  margin: 14px var(--office-gutter) 14px;
+  padding: 0;
+}
+:root[data-office-theme="supra-clean"] .dashboard-items { gap: 12px; }
+:root[data-office-theme="supra-clean"] :is(.dashboard-count, .dashboard-kpi, .dashboard-period-field) {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .dashboard-count:hover:not(:disabled) {
+  border-color: var(--dash-line, var(--accent));
+  background: var(--canvas);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .dashboard-count:is(:active:not(:disabled), [aria-pressed="true"]) {
+  border-color: var(--dash-fg, var(--accent));
+  background: var(--dash-bg, var(--selected));
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .dashboard-value {
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+:root[data-office-theme="supra-clean"] .dashboard-card-stats:not(:has(.dashboard-card-stat-amount)) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+:root[data-office-theme="supra-clean"] .dashboard-card-stats:not(:has(.dashboard-card-stat-amount)) > li:nth-child(2) {
+  border-block-start: 0;
+}
+:root[data-office-theme="supra-clean"] .dashboard-card-stats:not(:has(.dashboard-card-stat-amount)) .dashboard-card-stat {
+  min-height: 44px;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+:root[data-office-theme="supra-clean"] .dashboard-card-stats:not(:has(.dashboard-card-stat-amount)) .dashboard-card-stat-count {
+  min-inline-size: 1.5ch;
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+/* ==========================================================================
+ * 8. Gantt, Calendar, Graph, Hierarchy, Contact Map, Documents & Widgets
+ * ========================================================================== */
+:root[data-office-theme="supra-clean"] .gantt-view {
+  padding: 14px var(--office-gutter) 24px;
+}
+:root[data-office-theme="supra-clean"] .gantt-scroll {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] :is(.gantt-nav-group, .gantt-scales) {
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .gantt-scale-btn[aria-pressed="true"] {
+  background: var(--surface);
+  border: 1px solid var(--selected-line);
+  color: var(--selected-text);
+  font-weight: 600;
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .gantt-bar {
+  border-radius: 3px;
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .gantt-bar:hover {
+  box-shadow: none;
+  outline: 2px solid var(--accent-hover);
+  outline-offset: -1px;
+}
+
+/* Flat Calendar View */
+:root[data-office-theme="supra-clean"] .calendar-scales {
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  padding: 2px;
+}
+:root[data-office-theme="supra-clean"] .calendar-scale-btn[aria-pressed="true"],
+:root[data-office-theme="supra-clean"] .calendar-scale-btn.active {
+  background: var(--surface);
+  border: 1px solid var(--selected-line);
+  color: var(--selected-text);
+  border-radius: 3px;
+  font-weight: 600;
+}
+:root[data-office-theme="supra-clean"] :is(.calendar-grid, .calendar-time-grid, .calendar-agenda) {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .calendar-event {
+  border-radius: var(--radius-control);
+  border-inline-start: 3px solid var(--accent);
+  box-shadow: none;
+}
+
+/* Flat Graph & Hierarchy Views */
+:root[data-office-theme="supra-clean"] .graph-figure {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .graph-group {
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  padding: 2px;
+}
+:root[data-office-theme="supra-clean"] .graph-group button[aria-pressed="true"] {
+  background: var(--surface);
+  border: 1px solid var(--selected-line);
+  color: var(--selected-text);
+  border-radius: 3px;
+  font-weight: 600;
+}
+:root[data-office-theme="supra-clean"] .hierarchy-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .hierarchy-card:hover {
+  border-color: var(--accent);
+  box-shadow: none;
+}
+
+/* Flat Contact Map View (solid HUD chips & popups, preserved teardrop pins & round clusters) */
+:root[data-office-theme="supra-clean"] .stored-map {
+  margin: 14px var(--office-gutter) 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] :is(
+  .stored-map-chip,
+  .stored-map-control-group,
+  .stored-map-hud-bl,
+  .stored-map-attribution,
+  .stored-map-layer-menu,
+  .stored-map-popup
+) {
+  background: var(--surface);
+  border: 1px solid var(--input-line);
+  border-radius: var(--radius-control);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root[data-office-theme="supra-clean"] .stored-map-control-group > :first-child {
+  border-top-left-radius: 3px;
+  border-top-right-radius: 3px;
+}
+:root[data-office-theme="supra-clean"] .stored-map-control-group > :last-child {
+  border-bottom-left-radius: 3px;
+  border-bottom-right-radius: 3px;
+}
+:root[data-office-theme="supra-clean"] .stored-map-pin {
+  border-radius: 50% 50% 50% 0;
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .stored-map-cluster {
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+/* Flat Documents Workspace */
+:root[data-office-theme="supra-clean"] .documents-workspace { background: var(--canvas); }
+:root[data-office-theme="supra-clean"] :is(.document-sidebar, .document-details) {
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root[data-office-theme="supra-clean"] .document-library table {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .document-library tbody tr[data-inspected] {
+  background: var(--selected);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+:root[data-office-theme="supra-clean"] .document-search {
+  background: var(--surface);
+  border: 1px solid var(--input-line);
+  border-radius: var(--radius-control);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .document-layouts {
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .document-icon-button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--selected-text);
+  border-color: var(--selected-line);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] .document-thumbnail :is(img, canvas) {
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+
+/* Flat Parity for Login, Dialogs & Custom Addon Widgets */
+:root[data-office-theme="supra-clean"] .login-screen {
+  background: linear-gradient(160deg, #f3f7fc 0%, #e7f0fa 100%); /* ui-lint: allow gradient (Office Blue executive login backdrop) */
+}
+:root[data-office-theme="supra-clean"] .view-empty-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+}
+:root[data-office-theme="supra-clean"] :is(
+  .login-card,
+  .analytic-allocation-dialog fieldset,
+  .bill-inline-editor,
+  .bill-split-totals > span,
+  .bill-preview-scroll,
+  .bank-match-candidates,
+  .calendar-editor fieldset,
+  .stock-issue-preview,
+  .ledger-dimension-analysis,
+  .dimension-analysis-parameters,
+  .dimension-analysis-output:not(:empty),
+  .signature-pad,
+  .file-editor,
+  .editor-tree-row,
+  .menu-icon-panel,
+  .impex-picker-pane,
+  .document-viewer-page
+) {
+  border-color: var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: none;
+}
+
+:root[data-office-theme="supra-clean"] .signature-modes {
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+:root[data-office-theme="supra-clean"] .signature-modes button[aria-pressed="true"] {
+  background: var(--surface);
+  border: 1px solid var(--selected-line);
+  color: var(--selected-text);
+  border-radius: 3px;
+}
+:root[data-office-theme="supra-clean"] .datetime-day {
+  border-radius: var(--radius-control);
+}
+:root[data-office-theme="supra-clean"] .datetime-calendar-grid td[aria-selected="true"] > .datetime-day {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+:root[data-office-theme="supra-clean"] .bank-match-candidate:has(input:checked) {
+  background: var(--selected);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* ==========================================================================
+ * 9. Responsive Breakpoints (Tablet & Mobile 44px Touch Targets)
+ * ========================================================================== */
+@media (min-width: 769px) and (max-width: 1280px) {
+  :root[data-office-theme="supra-clean"] .control-panel:has(.settings-toolbar) {
+    grid-template-columns: auto minmax(8rem, 1fr) minmax(10rem, 1fr);
+    row-gap: 8px;
+  }
+  :root[data-office-theme="supra-clean"] .control-panel:has(.settings-toolbar) .settings-toolbar-scope {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: start;
+    max-width: 100%;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1040px) {
+  :root[data-office-theme="supra-clean"] .settings-blocks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  :root[data-office-theme="supra-clean"] .settings-scope-option { min-height: 44px; }
+  :root[data-office-theme="supra-clean"] :is(.settings-section-title, .settings-block-title, .settings-blocks) {
+    padding-inline: 16px;
+  }
+  :root[data-office-theme="supra-clean"] .control-panel-list [data-control-actions] button {
+    height: auto;
+    min-height: 44px;
+  }
+  :root[data-office-theme="supra-clean"] .report-screen { padding-inline: 12px; }
+  :root[data-office-theme="supra-clean"] .report-screen :is(.report-button, .report-search input) { min-height: 44px; }
+  :root[data-office-theme="supra-clean"] .report-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--selected-line) var(--surface-subtle);
+  }
+  :root[data-office-theme="supra-clean"] .report-table :is(.report-name, .report-name-head, .report-corner) {
+    min-width: 172px;
+    border-inline-end: 1px solid var(--line);
+  }
+  :root[data-office-theme="supra-clean"] .report-table .report-name {
+    padding-inline-start: calc(8px + var(--level, 0) * 12px);
+  }
+  :root[data-office-theme="supra-clean"] .report-table .report-name-inner {
+    max-inline-size: min(45vw, 200px);
+  }
+  :root[data-office-theme="supra-clean"] .report-table .report-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 700px) {
+  :root[data-office-theme="supra-clean"] .kanban-grid:has(:is(.dashboard-card, .dashboard-card-error)) { gap: 12px; }
+  :root[data-office-theme="supra-clean"] .dashboard-card :is(.dashboard-card-stat, .dashboard-card-buttons button) {
+    min-height: 44px;
+  }
+  :root[data-office-theme="supra-clean"] .dashboard-items {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  }
+  :root[data-office-theme="supra-clean"] .record-form-viewport > .content-sheet:has(> .record-form:not(.settings-form)) {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  :root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .form-group:has(> .form-group-grid > .field-monetary ~ .field-monetary ~ .field-monetary):not(:has(> .form-group-grid > :not(.field-monetary, .field-label.field-readonly), > .form-group-grid > .field-label > textarea, > .form-group-grid > .field-monetary > .field-label:not(.field-readonly))) {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  :root[data-office-theme="supra-clean"] .record-form:not(.settings-form) .form-group:has(> .form-group-grid > .field-monetary ~ .field-monetary ~ .field-monetary):not(:has(> .form-group-grid > :not(.field-monetary, .field-label.field-readonly), > .form-group-grid > .field-label > textarea, > .form-group-grid > .field-monetary > .field-label:not(.field-readonly))) .field-label {
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+}
+
+/* === SUPRA Design System Invariants (Frameless & Clean Canvas) === */
+:root[data-office-theme="supra-clean"] {
+  --canvas: #fafafa;
+  --canvas-ambient: #fafafa;
+  --surface: #ffffff;
+  --surface-subtle: #f5f5f5;
+  --hover: #f5f5f5;
+  --text: #171717;
+  --label: #525252;
+  --muted: #737373;
+  --line: #e5e5e5;
+  --accent: #171717;
+  --accent-hover: #262626;
+  --selected: #f5f5f5;
+  --selected-text: #171717;
+}
+
+/* Header de Página limpo com bordas suaves (rounded-[1.5rem]) */
+:root[data-office-theme="supra-clean"] :is(.control-panel, .o_control_panel, .erp-control-panel) {
+  border-radius: 1.5rem !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(212, 212, 212, 0.25) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+  padding: 1rem 1.25rem !important;
+  margin-bottom: 1rem !important;
+}
+
+/* Pílulas e Abas (Ativo: neutral-900, Inativo: frameless) */
+:root[data-office-theme="supra-clean"] :is(.primary, .erp-btn-primary, .form-header-btn.erp-button-primary, button.primary, .nav-link.active, [aria-selected="true"]) {
+  background: #171717 !important;
+  color: #ffffff !important;
+  border-color: #171717 !important;
+  border-radius: 9999px !important;
+}
+
+/* Botões secundários & Badges Frameless (sem cards/caixas pesadas) */
+:root[data-office-theme="supra-clean"] :is(.erp-btn-secondary, .field-badge, .relation-chip, .many2many-tag, .search-facet-chip) {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+}
+
+/* Tabelas respirando diretamente sobre o canvas */
+:root[data-office-theme="supra-clean"] :is(.list-view, .o_list_view, table) {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+:root[data-office-theme="supra-clean"] thead th {
+  background: #fafafa !important;
+  border-bottom: 1px solid #f5f5f5 !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  color: #737373 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+  padding: 0.5rem 0.75rem !important;
+}
+
+:root[data-office-theme="supra-clean"] tbody td {
+  padding: 0.375rem 0.75rem !important;
+  border-bottom: 1px solid #f8fafc !important;
 }
