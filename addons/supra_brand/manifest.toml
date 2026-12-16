@@ -1,0 +1,8 @@
+name = "SUPRA Brand & Clean Canvas"
+summary = "Identidade visual SUPRA (Frameless & Clean Canvas) para o SUPRA ERP"
+icon = "lucide:layers"
+version = "1.0.0"
+license = "MIT OR Apache-2.0"
+author = "SUPRA"
+depends = ["base", "web"]
+data = []

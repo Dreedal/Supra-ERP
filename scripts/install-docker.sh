@@ -192,7 +192,7 @@ services:
       POSTGRES_PASSWORD_FILE: /run/pg-secret/password
     volumes:
       - pgdata:/var/lib/postgresql
-      - pgsecret:/run/pg-secret:ro
+      - pgsecret:/run/pg-secret
     healthcheck:
       test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1"]
       interval: 2s
@@ -205,7 +205,7 @@ services:
     ports:
       - "127.0.0.1:\${ERP_DOCKER_PORT:?}:8080"
     volumes:
-      - config:/etc/erp:ro
+      - config:/etc/erp
       - runtime:/var/lib/erp
     depends_on:
       db:

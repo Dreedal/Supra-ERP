@@ -1,0 +1,10 @@
+name = "Brazil Base Localization"
+summary = "CNPJ/CPF, Inscrição Estadual/Municipal, CNAE, CRT e códigos IBGE para o Brasil"
+category = "Localization"
+icon = "lucide:map-pin"
+version = "1.0.0"
+license = "MIT OR Apache-2.0"
+author = "SUPRA"
+countries = ["BR"]
+depends = ["base"]
+data = ["security/ir.access.csv"]

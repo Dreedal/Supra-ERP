@@ -1,0 +1,17 @@
+[package]
+name = "erp-addon-supra-brand"
+description = "SUPRA Clean Canvas appearance and branding for SUPRA ERP"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+erp-sdk.workspace = true
+erp-addon-base.workspace = true
+erp-addon-web.workspace = true
+
+[lints]
+workspace = true

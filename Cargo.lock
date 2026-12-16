@@ -1878,6 +1878,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "erp-addon-l10n-br-base"
+version = "1.1.0"
+dependencies = [
+ "erp-addon-base",
+ "erp-sdk",
+]
+
+[[package]]
 name = "erp-addon-l10n-id-hr-payroll"
 version = "1.1.0"
 dependencies = [
@@ -2426,6 +2434,15 @@ version = "1.1.0"
 dependencies = [
  "erp-addon-base",
  "erp-addon-stock",
+ "erp-sdk",
+]
+
+[[package]]
+name = "erp-addon-supra-brand"
+version = "1.1.0"
+dependencies = [
+ "erp-addon-base",
+ "erp-addon-web",
  "erp-sdk",
 ]
 
