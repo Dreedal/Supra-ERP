@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+<erp>
+  <record id="res_company_form_br" model="ir.ui.view">
+    <field name="name">res.company.form.l10n_br_base</field>
+    <field name="model">res.company</field>
+    <field name="inherit_id" ref="base.settings_companies_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//sheet" position="inside">
+        <group string="Configuração Fiscal (Brasil)">
+          <group>
+            <field name="l10n_br_crt"/>
+            <field name="l10n_br_cnae"/>
+          </group>
+          <group>
+            <field name="l10n_br_im"/>
+            <field name="l10n_br_ibge_code"/>
+          </group>
+        </group>
+      </xpath>
+    </field>
+  </record>
+</erp>

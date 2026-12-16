@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+<erp>
+  <record id="res_partner_form_br" model="ir.ui.view">
+    <field name="name">res.partner.form.l10n_br_base</field>
+    <field name="model">res.partner</field>
+    <field name="inherit_id" ref="base.partner_form"/>
+    <field name="arch" type="xml">
+      <xpath expr="//sheet" position="inside">
+        <group string="Dados Fiscais (Brasil)">
+          <group>
+            <field name="l10n_br_cnpj_cpf"/>
+            <field name="l10n_br_indicador_ie"/>
+            <field name="l10n_br_ie"/>
+          </group>
+          <group>
+            <field name="l10n_br_im"/>
+            <field name="l10n_br_suframa"/>
+            <field name="l10n_br_ibge_code"/>
+          </group>
+        </group>
+      </xpath>
+    </field>
+  </record>
+</erp>

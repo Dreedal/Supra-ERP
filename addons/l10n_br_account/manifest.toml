@@ -1,0 +1,13 @@
+name = "Brazil Accounting & Taxes"
+summary = "Classificação fiscal (NCM/CEST/Origem), CFOP e motor de impostos brasileiros (ICMS, ST, IPI, PIS/COFINS, ISS)"
+category = "Accounting/Localizations"
+icon = "lucide:calculator"
+version = "1.0.0"
+license = "MIT OR Apache-2.0"
+author = "SUPRA"
+countries = ["BR"]
+depends = ["base", "product", "account", "l10n_br_base"]
+data = [
+    "views/product_fiscal_views.xml",
+    "security/ir.access.csv",
+]

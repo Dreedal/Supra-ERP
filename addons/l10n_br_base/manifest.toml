@@ -7,4 +7,8 @@ license = "MIT OR Apache-2.0"
 author = "SUPRA"
 countries = ["BR"]
 depends = ["base"]
-data = ["security/ir.access.csv"]
+data = [
+    "views/res_partner_views.xml",
+    "views/res_company_views.xml",
+    "security/ir.access.csv",
+]

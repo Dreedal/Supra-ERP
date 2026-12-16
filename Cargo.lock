@@ -1878,6 +1878,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "erp-addon-l10n-br-account"
+version = "1.1.0"
+dependencies = [
+ "erp-addon-account",
+ "erp-addon-base",
+ "erp-addon-l10n-br-base",
+ "erp-addon-product",
+ "erp-sdk",
+]
+
+[[package]]
 name = "erp-addon-l10n-br-base"
 version = "1.1.0"
 dependencies = [
