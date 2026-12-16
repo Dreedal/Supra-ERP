@@ -122,12 +122,16 @@ source_image=$(cat image-source)
 
 # Save the content-addressed distribution reference so future starts use the same application.
 if [[ ! -s image ]]; then
-  echo "==> Fetching the pinned application image"
-  docker pull --platform linux/amd64 "$source_image" | tee pull.log
-  digest=$(sed -n 's/^Digest: //p' pull.log)
-  [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || die 'registry returned no content-addressed image reference'
-  if [[ $source_image == *@* ]]; then repository=${source_image%@*}; else repository=${source_image%:*}; fi
-  record image "$repository@$digest"
+  if docker image inspect "$source_image" >/dev/null 2>&1 && [[ $source_image != */* ]]; then
+    record image "$source_image"
+  else
+    echo "==> Fetching the pinned application image"
+    docker pull --platform linux/amd64 "$source_image" | tee pull.log
+    digest=$(sed -n 's/^Digest: //p' pull.log)
+    [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || die 'registry returned no content-addressed image reference'
+    if [[ $source_image == *@* ]]; then repository=${source_image%@*}; else repository=${source_image%:*}; fi
+    record image "$repository@$digest"
+  fi
 fi
 ERP_DOCKER_IMAGE=$(cat image)
 ERP_DOCKER_PORT=$port
