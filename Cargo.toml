@@ -248,6 +248,11 @@ erp-addon-hr-leave = { path = "addons/hr_leave" }
 erp-addon-hr-recruitment = { path = "addons/hr_recruitment" }
 erp-addon-hr-payroll = { path = "addons/hr_payroll" }
 erp-addon-hr-payroll-account = { path = "addons/hr_payroll_account" }
+erp-addon-supra-brand = { path = "addons/supra_brand" }
+erp-addon-l10n-br-base = { path = "addons/l10n_br_base" }
+erp-addon-l10n-br-account = { path = "addons/l10n_br_account" }
+erp-addon-l10n-br-fiscal = { path = "addons/l10n_br_fiscal" }
+erp-addon-l10n-br-payment = { path = "addons/l10n_br_payment" }
 erp-addon-hr-payroll-history = { path = "addons/hr_payroll_history" }
 erp-addon-l10n-id-hr-payroll = { path = "addons/l10n_id_hr_payroll" }
 erp-addon-l10n-id-hr-payroll-bank = { path = "addons/l10n_id_hr_payroll_bank" }

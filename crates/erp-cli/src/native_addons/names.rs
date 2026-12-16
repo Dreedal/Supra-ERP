@@ -103,6 +103,11 @@ pub const LINKED: &[&str] = &[
     "mrp_valuation",
     "mrp_barcode",
     "mrp_reporting",
+    "supra_brand",
+    "l10n_br_base",
+    "l10n_br_account",
+    "l10n_br_fiscal",
+    "l10n_br_payment",
 ];
 
 /// The reason for an addon that is only its manifest and its dependency declaration: offering it

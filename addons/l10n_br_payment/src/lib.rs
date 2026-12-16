@@ -168,6 +168,114 @@ pub fn mod11_boleto(input: &str) -> u8 {
     }
 }
 
+/// Título de cobrança para geração de remessa CNAB 240.
+#[derive(Debug, Clone, Copy)]
+pub struct Cnab240Titulo<'a> {
+    pub nosso_numero: &'a str,
+    pub numero_documento: &'a str,
+    pub vencimento_ddmmaaaa: &'a str,
+    pub valor_centavos: u64,
+    pub sacado_doc: &'a str,
+    pub sacado_nome: &'a str,
+}
+
+fn pad_alpha(s: &str, len: usize) -> String {
+    let mut out: String = s.chars().take(len).collect();
+    while out.chars().count() < len {
+        out.push(' ');
+    }
+    out
+}
+
+fn pad_num(s: &str, len: usize) -> String {
+    let d = digits_only(s);
+    let trimmed: String = d.chars().rev().take(len).collect::<String>().chars().rev().collect();
+    format!("{trimmed:0>len$}")
+}
+
+/// Gera arquivo de remessa CNAB 240 (FEBRABAN) com registros de exatos 240 caracteres cada.
+pub fn build_cnab240_remessa(
+    banco: &str,
+    empresa_cnpj: &str,
+    empresa_nome: &str,
+    nsa: u32,
+    titulos: &[Cnab240Titulo<'_>],
+) -> String {
+    let bco = pad_num(banco, 3);
+    let cnpj = pad_num(empresa_cnpj, 14);
+    let nome = pad_alpha(empresa_nome, 30);
+
+    // 1. Header de Arquivo (Tipo 0) — 240 bytes
+    let header_arq = format!(
+        "{bco}00000         2{cnpj}{space20}{ag}{cc} {nome}{bco_nome}{space10}1{dt}{hr}{nsa:06}08900000{space70}",
+        space20 = " ".repeat(20),
+        ag = "00001",
+        cc = "0000000000001",
+        bco_nome = pad_alpha("BANCO SUPRA", 30),
+        space10 = " ".repeat(10),
+        dt = "16122026",
+        hr = "120000",
+        space70 = " ".repeat(70),
+    );
+    debug_assert_eq!(header_arq.len(), 240);
+
+    // 2. Header de Lote (Tipo 1) — 240 bytes
+    let header_lote = format!(
+        "{bco}00011R01  045 20{cnpj}{space20}{ag}{cc} {nome}{msg80}{nsa:08}{dt}{dt}{space34}",
+        space20 = " ".repeat(20),
+        ag = "00001",
+        cc = "0000000000001",
+        msg80 = " ".repeat(80),
+        dt = "16122026",
+        space34 = " ".repeat(34),
+    );
+    debug_assert_eq!(header_lote.len(), 240);
+
+    let mut lines = vec![header_arq, header_lote];
+    let mut total_centavos: u64 = 0;
+
+    // 3. Detalhe Segmento P (Tipo 3) — 240 bytes por título
+    for (idx, t) in titulos.iter().enumerate() {
+        total_centavos += t.valor_centavos;
+        let seq = idx + 1;
+        let seg_p = format!(
+            "{bco}00013{seq:05}P 01{ag}{cc} {nn}{doc}{venc}{val:015}000000001N16122026000000000000000000000000000000{sac_doc}{sac_nome}{rest}",
+            ag = "00001",
+            cc = "0000000000001",
+            nn = pad_num(t.nosso_numero, 20),
+            doc = pad_alpha(t.numero_documento, 15),
+            venc = pad_num(t.vencimento_ddmmaaaa, 8),
+            val = t.valor_centavos,
+            sac_doc = pad_num(t.sacado_doc, 14),
+            sac_nome = pad_alpha(t.sacado_nome, 40),
+            rest = " ".repeat(44),
+        );
+        debug_assert_eq!(seg_p.len(), 240);
+        lines.push(seg_p);
+    }
+
+    // 4. Trailer de Lote (Tipo 5) — 240 bytes
+    let qtd_reg_lote = titulos.len() + 2;
+    let trailer_lote = format!(
+        "{bco}00015         {qtd_reg_lote:06}{qtd_tit:06}{total_centavos:017}{space194}",
+        qtd_tit = titulos.len(),
+        space194 = " ".repeat(194),
+    );
+    debug_assert_eq!(trailer_lote.len(), 240);
+    lines.push(trailer_lote);
+
+    // 5. Trailer de Arquivo (Tipo 9) — 240 bytes
+    let qtd_reg_arq = lines.len() + 1;
+    let trailer_arq = format!(
+        "{bco}99999         000001{qtd_reg_arq:06}000000{space205}",
+        space205 = " ".repeat(205),
+    );
+    debug_assert_eq!(trailer_arq.len(), 240);
+    lines.push(trailer_arq);
+
+    lines.join("\r\n")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -197,5 +305,28 @@ mod tests {
         assert_eq!(mod10_febraban("001900000"), 9);
         assert_eq!(mod11_boleto("2379000001"), 5);
         assert_eq!(mod11_boleto("00193373700000001000500940144816060680935031"), 5);
+    }
+
+    #[test]
+    fn builds_cnab240_remessa_with_exact_240_byte_lines() {
+        let remessa = build_cnab240_remessa(
+            "341",
+            "11.222.333/0001-81",
+            "SUPRA ERP LTDA",
+            1,
+            &[Cnab240Titulo {
+                nosso_numero: "12345678",
+                numero_documento: "NF-0001",
+                vencimento_ddmmaaaa: "30122026",
+                valor_centavos: 15050,
+                sacado_doc: "52998224725",
+                sacado_nome: "CLIENTE TESTE",
+            }],
+        );
+        let lines: Vec<&str> = remessa.split("\r\n").collect();
+        assert_eq!(lines.len(), 5);
+        for (i, line) in lines.iter().enumerate() {
+            assert_eq!(line.len(), 240, "Linha {i} não tem 240 bytes");
+        }
     }
 }

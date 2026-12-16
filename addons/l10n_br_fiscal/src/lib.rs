@@ -149,6 +149,72 @@ pub fn is_valid_chave_acesso(chave: &str) -> bool {
     (d.as_bytes()[43] - b'0') == expected_dv
 }
 
+/// Dados mínimos de item para geração do XML NF-e 4.00 (`<det>`).
+#[derive(Debug, Clone, Copy)]
+pub struct NfeItemXml<'a> {
+    pub n_item: usize,
+    pub c_prod: &'a str,
+    pub x_prod: &'a str,
+    pub ncm: &'a str,
+    pub cfop: &'a str,
+    pub u_com: &'a str,
+    pub q_com: f64,
+    pub v_un_com: f64,
+    pub v_prod: f64,
+    pub v_icms: f64,
+}
+
+/// Gera o XML NF-e layout 4.00 (`<NFe xmlns="http://www.portalfiscal.inf.br/nfe">`) pronto para assinatura A1.
+pub fn build_nfe_xml(
+    chave: &str,
+    ambiente: &str,
+    serie: i32,
+    numero: i32,
+    emit_cnpj: &str,
+    emit_nome: &str,
+    dest_doc: &str,
+    dest_nome: &str,
+    itens: &[NfeItemXml<'_>],
+) -> Result<String, &'static str> {
+    if !is_valid_chave_acesso(chave) {
+        return Err("Chave de acesso inválida para geração do XML NF-e");
+    }
+    if itens.is_empty() {
+        return Err("NF-e deve conter ao menos um item");
+    }
+    let cuf = &chave[0..2];
+    let cnf = &chave[35..43];
+    let cdv = &chave[43..44];
+    let emit_cnpj_d = digits_only(emit_cnpj);
+    let dest_d = digits_only(dest_doc);
+    let dest_tag = if dest_d.len() == 11 { "CPF" } else { "CNPJ" };
+
+    let mut dets = String::new();
+    let mut v_nf = 0.0_f64;
+    let mut v_icms_tot = 0.0_f64;
+    for it in itens {
+        v_nf += it.v_prod;
+        v_icms_tot += it.v_icms;
+        dets.push_str(&format!(
+            "<det nItem=\"{n}\"><prod><cProd>{cp}</cProd><xProd>{xp}</xProd><NCM>{ncm}</NCM><CFOP>{cfop}</CFOP><uCom>{uc}</uCom><qCom>{qc:.4}</qCom><vUnCom>{vu:.4}</vUnCom><vProd>{vp:.2}</vProd></prod><imposto><ICMS><ICMS00><orig>0</orig><CST>00</CST><vICMS>{vi:.2}</vICMS></ICMS00></ICMS></imposto></det>",
+            n = it.n_item,
+            cp = it.c_prod,
+            xp = it.x_prod,
+            ncm = digits_only(it.ncm),
+            cfop = digits_only(it.cfop),
+            uc = it.u_com,
+            qc = it.q_com,
+            vu = it.v_un_com,
+            vp = it.v_prod,
+            vi = it.v_icms,
+        ));
+    }
+
+    Ok(format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><NFe xmlns=\"http://www.portalfiscal.inf.br/nfe\"><infNFe Id=\"NFe{chave}\" versao=\"4.00\"><ide><cUF>{cuf}</cUF><cNF>{cnf}</cNF><mod>55</mod><serie>{serie}</serie><nNF>{numero}</nNF><tpNF>1</tpNF><tpAmb>{ambiente}</tpAmb><cDV>{cdv}</cDV></ide><emit><CNPJ>{emit_cnpj_d}</CNPJ><xNome>{emit_nome}</xNome></emit><dest><{dest_tag}>{dest_d}</{dest_tag}><xNome>{dest_nome}</xNome></dest>{dets}<total><ICMSTot><vProd>{v_nf:.2}</vProd><vICMS>{v_icms_tot:.2}</vICMS><vNF>{v_nf:.2}</vNF></ICMSTot></total></infNFe></NFe>"
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -191,5 +257,47 @@ mod tests {
             codigo_numerico: 1,
         });
         assert!(err.is_err());
+    }
+
+    #[test]
+    fn builds_nfe_400_xml() {
+        let chave = build_chave_acesso(ChaveAcessoParams {
+            uf_ibge: 35,
+            aamm: "2612",
+            cnpj: "11.222.333/0001-81",
+            modelo: 55,
+            serie: 1,
+            numero: 100,
+            tp_emis: 1,
+            codigo_numerico: 87654321,
+        })
+        .unwrap();
+        let xml = build_nfe_xml(
+            &chave,
+            "2",
+            1,
+            100,
+            "11.222.333/0001-81",
+            "SUPRA ERP LTDA",
+            "529.982.247-25",
+            "Cliente Teste",
+            &[NfeItemXml {
+                n_item: 1,
+                c_prod: "SKU001",
+                x_prod: "Notebook Corporativo",
+                ncm: "8471.30.12",
+                cfop: "5102",
+                u_com: "UN",
+                q_com: 2.0,
+                v_un_com: 2500.0,
+                v_prod: 5000.0,
+                v_icms: 600.0,
+            }],
+        )
+        .expect("xml válido");
+        assert!(xml.contains(&format!("Id=\"NFe{chave}\"")));
+        assert!(xml.contains("versao=\"4.00\""));
+        assert!(xml.contains("<NCM>84713012</NCM>"));
+        assert!(xml.contains("<vNF>5000.00</vNF>"));
     }
 }
